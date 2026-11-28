@@ -147,6 +147,7 @@ details.mini summary{cursor:pointer;font-size:13px;color:var(--acc);font-weight:
 .finder{display:flex;flex-direction:column;gap:6px}
 .wrow{display:flex;gap:8px}
 .wrow input{flex:1}
+.wrow select{width:auto}
 .wlist{display:flex;flex-direction:column;gap:6px;margin-top:2px}
 .wlist button{text-align:left;font-weight:500;white-space:normal}
 .wlist small{color:var(--muted);margin-left:6px}
@@ -189,8 +190,8 @@ details.mini summary{cursor:pointer;font-size:13px;color:var(--acc);font-weight:
 <summary><h2>1. Character</h2></summary>
 <div class="secbody">
   <div class="finder">
-    <label class="f wide" for="wQuery">Find the character<span class="hint">Search the Dokkan wiki for any UR or LR card, pick it, and the page fills in its kit for you. Needs an internet connection.</span></label>
-    <div class="wrow"><input id="wQuery" type="search" placeholder="e.g. ssj4 gogeta, broly, beast gohan" aria-label="Character to find" autocomplete="off"><button id="wGo" type="button">Search</button></div>
+    <label class="f wide" for="wQuery">Find the character<span class="hint">Every UR and LR card on the Dokkan wiki, newest first. Type any words of its name (shorthand like ssj4, ssgss or ui works), pick it, and the page fills in its kit for you. Needs an internet connection.</span></label>
+    <div class="wrow"><input id="wQuery" type="search" placeholder="e.g. ssj4 gogeta, broly, beast gohan" aria-label="Character to find" autocomplete="off"><select id="wRarity" aria-label="Rarity"><option value="">LR + UR</option><option value="LR">LR</option><option value="UR">UR</option></select><button id="wGo" type="button">Show</button></div>
     <div id="wOut" aria-live="polite"></div>
   </div>
   <label class="f wide">Name or notes<input id="notes" data-k type="text" value="Example: TEQ LR"></label>
@@ -1093,10 +1094,25 @@ const ENGINE = (() => {
     }
     return forms;
   }
+  // ---- The character list: filter UR and LR card names as the user types ----
+  // Shorthand players use, so "ssj4 gogeta" finds "Super Saiyan 4 Gogeta".
+  const SHORTHAND = [[/\bssj ?(\d)\b/g, 'super saiyan $1'], [/\b(?:ssgss|ssb)\b/g, 'super saiyan god ss'], [/\b(?:ssg|ssjg)\b/g, 'super saiyan god'],
+    [/\blssj\b/g, 'legendary super saiyan'], [/\bssj\b/g, 'super saiyan'], [/\bui\b/g, 'ultra instinct']];
+  const normName = s => ' ' + String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+  // Cards whose name has every word (and shorthand phrase) of the query, in the list's order.
+  // "lr" or "ur" in the query picks the rarity, like the rarity menu.
+  function matchCards(list, query, rarity) {
+    let q = String(query || '').toLowerCase(), r = rarity || '';
+    q = q.replace(/\b(lr|ur)\b/g, m => { r = r || m.toUpperCase(); return ' '; });
+    for (const [re, to] of SHORTHAND) q = q.replace(re, `"${to}"`);
+    const terms = [];
+    q.replace(/"([^"]+)"|(\S+)/g, (m, phrase, word) => { const t = normName(phrase || word).trim(); if (t) terms.push(t); return ''; });
+    return list.filter(c => (!r || c.rarity === r) && terms.every(t => (c.n || (c.n = normName(c.title))).includes(t)));
+  }
   // Kit text as it reads in the game: headings, then "- " effect lines, without the wiki's markup.
   function kitText(t) { return kitLines(t).map(x => x.head ? x.line : '- ' + x.line).join('\n'); }
 
-  return {SN, SS, Z, AMT_TYPES, AMT_DEFAULT, FX_SRC, FX_LAST, norm, FX_WHAT, FX_WHEN, FX_POS, fxName, parseBoard, boardTotals, parseOrbs, stdOrbs, orbTotals, slotAdvice, weights, evalBuild, score, parseLevels, search, formSet, evalAll, scoreAll, readKit, deriveAtk, BUILD_TYPES, cardForms, kitText};
+  return {SN, SS, Z, AMT_TYPES, AMT_DEFAULT, FX_SRC, FX_LAST, norm, FX_WHAT, FX_WHEN, FX_POS, fxName, parseBoard, boardTotals, parseOrbs, stdOrbs, orbTotals, slotAdvice, weights, evalBuild, score, parseLevels, search, formSet, evalAll, scoreAll, readKit, deriveAtk, BUILD_TYPES, cardForms, kitText, matchCards};
 })();
 if (typeof module !== 'undefined') module.exports = ENGINE;
 </script>
@@ -1511,18 +1527,52 @@ if (typeof module !== 'undefined') module.exports = ENGINE;
     .then(res => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); });
   const wikiLink = title => `${WIKI}/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`;
   const offline = '<p class="hint">Couldn’t reach the Dokkan wiki. Check your connection, or paste the kit into Quick fill in section 2.</p>';
-  let wikiSeq = 0;
+  let wikiSeq = 0, wikiList = null, wikiShown = 20;
+  const cardButton = c => `<button type="button" class="ghost" data-title="${esc(c.title)}">${esc(c.title)}<small>${esc(c.rarity)}</small></button>`;
+  // Every UR and LR card name, newest first: three small requests, once per visit.
+  async function loadList() {
+    if (wikiList) return wikiList;
+    const out = [], seen = new Set();
+    for (const rarity of ['LR', 'UR']) {
+      let cont = {};
+      while (cont) {
+        const d = await wikiApi(Object.assign({action: 'query', list: 'categorymembers', cmtitle: 'Category:' + rarity, cmnamespace: 0, cmlimit: 500, cmsort: 'timestamp', cmdir: 'desc', cmprop: 'title|timestamp'}, cont));
+        ((d.query && d.query.categorymembers) || []).forEach(m => { if (!seen.has(m.title)) { seen.add(m.title); out.push({title: m.title, rarity, ts: m.timestamp || ''}); } });
+        cont = d.continue || null;
+      }
+    }
+    out.sort((a, b) => b.ts.localeCompare(a.ts));
+    return (wikiList = out);
+  }
+  // Show the cards matching the box and the rarity menu, 20 more at a time.
+  async function showList(more) {
+    const my = ++wikiSeq;
+    wikiShown = more ? wikiShown + 20 : 20;
+    if (!wikiList) $('wOut').innerHTML = '<p class="hint">Loading the character list…</p>';
+    let list;
+    try { list = await loadList(); } catch (err) { if (my === wikiSeq) $('wOut').innerHTML = offline; return; }
+    if (my !== wikiSeq) return;
+    const q = $('wQuery').value.trim(), found = E.matchCards(list, q, $('wRarity').value);
+    if (!found.length) {
+      $('wOut').innerHTML = `<p class="hint">No card name has all of “${esc(q)}”. Try fewer words, or <button type="button" class="ghost small" data-deep="1">search the wiki's text for it</button>.</p>`;
+      return;
+    }
+    $('wOut').innerHTML = `<p class="hint">${q ? `${found.length.toLocaleString()} of ${list.length.toLocaleString()} cards match` : `${found.length.toLocaleString()} cards`}, newest first.</p>` +
+      '<div class="wlist">' + found.slice(0, wikiShown).map(cardButton).join('') + '</div>' +
+      (found.length > wikiShown ? `<button type="button" class="ghost small" data-more="1">Show ${Math.min(20, found.length - wikiShown)} more</button>` : '');
+  }
+  // The wiki's own text search, for names that aren't in the card titles.
   async function wikiSearch() {
     const q = $('wQuery').value.trim(), my = ++wikiSeq;
     if (!q) return;
     $('wOut').innerHTML = '<p class="hint">Searching the Dokkan wiki…</p>';
     try {
-      // Pages matching the words, keeping only UR and LR character cards.
       const d = await wikiApi({action: 'query', generator: 'search', gsrsearch: q, gsrnamespace: 0, gsrlimit: 50, prop: 'categories', clcategories: 'Category:LR|Category:UR', cllimit: 'max'});
       if (my !== wikiSeq) return;
-      const cards = Object.values((d.query && d.query.pages) || {}).filter(p => p.categories).sort((a, b) => a.index - b.index).slice(0, 12);
-      $('wOut').innerHTML = cards.length ? '<div class="wlist">' + cards.map(p => `<button type="button" class="ghost" data-title="${esc(p.title)}">${esc(p.title)}<small>${esc(p.categories[0].title.replace('Category:', ''))}</small></button>`).join('') + '</div>'
-        : '<p class="hint">No UR or LR card found. Try fewer or other words, e.g. "ssj4 gogeta" or "broly".</p>';
+      const cards = Object.values((d.query && d.query.pages) || {}).filter(p => p.categories).sort((a, b) => a.index - b.index)
+        .map(p => ({title: p.title, rarity: p.categories[0].title.replace('Category:', '')}));
+      $('wOut').innerHTML = cards.length ? `<p class="hint">Cards whose wiki page mentions “${esc(q)}”:</p><div class="wlist">${cards.map(cardButton).join('')}</div>`
+        : '<p class="hint">No UR or LR card found. Try other words, e.g. "ssj4 gogeta" or "broly".</p>';
     } catch (err) { if (my === wikiSeq) $('wOut').innerHTML = offline; }
   }
   async function wikiLoad(title, eza) {
@@ -1556,12 +1606,17 @@ if (typeof module !== 'undefined') module.exports = ENGINE;
     $('wOut').innerHTML = `<p>Loaded <a href="${wikiLink(title)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a> from the Dokkan wiki${useZ ? ', Extreme Z-Awakened' : ''}${n > 1 ? `, ${n} forms` : ''}.${more} What it filled in is under Quick fill in section 2.${other}</p>`;
     $('kOut').innerHTML = `<p>From the Dokkan wiki: <a href="${wikiLink(title)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a>. The wiki is written by players, so check what's flagged below.</p>` + kitReport(parts);
   }
-  $('wGo').addEventListener('click', wikiSearch);
-  $('wQuery').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); wikiSearch(); } });
+  let wikiTimer = 0;
+  $('wGo').addEventListener('click', () => showList());
+  $('wRarity').addEventListener('change', () => showList());
+  $('wQuery').addEventListener('input', () => { clearTimeout(wikiTimer); wikiTimer = setTimeout(() => showList(), 150); });
+  $('wQuery').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); clearTimeout(wikiTimer); showList(); } });
   $('wOut').addEventListener('click', ev => {
     const b = ev.target.closest('button');
     if (!b) return;
     if (b.dataset.title) wikiLoad(b.dataset.title);
+    else if (b.dataset.more) showList(true);
+    else if (b.dataset.deep) wikiSearch();
     else if (b.dataset.reload) wikiLoad(b.dataset.reload, b.dataset.eza === '1');
   });
   const saved = store.get(CUR_KEY);
