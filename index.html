@@ -190,7 +190,7 @@ details.mini summary{cursor:pointer;font-size:13px;color:var(--acc);font-weight:
 <summary><h2>1. Character</h2></summary>
 <div class="secbody">
   <div class="finder">
-    <label class="f wide" for="wQuery">Find the character<span class="hint">Every UR and LR card on the Dokkan wiki, newest first. Type any words of its name (shorthand like ssj4, ssgss or ui works), pick it, and the page fills in its kit for you. Needs an internet connection.</span></label>
+    <label class="f wide" for="wQuery">Find the character<span class="hint">Every UR and LR card on the Dokkan wiki, newest first (the wiki lags behind the game, so the newest cards may be missing). Type any words of its name (shorthand like ssj4, ssgss or ui works), pick it, and the page fills in its kit for you. Needs an internet connection.</span></label>
     <div class="wrow"><input id="wQuery" type="search" placeholder="e.g. ssj4 gogeta, broly, beast gohan" aria-label="Character to find" autocomplete="off"><select id="wRarity" aria-label="Rarity"><option value="">LR + UR</option><option value="LR">LR</option><option value="UR">UR</option></select><button id="wGo" type="button">Show</button></div>
     <div id="wOut" aria-live="polite"></div>
   </div>
@@ -1553,11 +1553,14 @@ if (typeof module !== 'undefined') module.exports = ENGINE;
     try { list = await loadList(); } catch (err) { if (my === wikiSeq) $('wOut').innerHTML = offline; return; }
     if (my !== wikiSeq) return;
     const q = $('wQuery').value.trim(), found = E.matchCards(list, q, $('wRarity').value);
+    // The wiki falls behind the game: say how far it goes and where newer cards go.
+    const newest = list[0], when = newest && newest.ts ? new Date(newest.ts).toLocaleDateString(undefined, {year: 'numeric', month: 'long', day: 'numeric'}) : '';
+    const behind = `<p class="hint">The wiki is run by players and stopped adding cards a while ago: its newest is <b>${esc(newest ? newest.title : '')}</b>${when ? `, added ${esc(when)}` : ''}. For a card released after that, copy its kit from DokkanStats, dokkan.fyi or the game into <button type="button" class="ghost small" data-quick="1">Quick fill</button> in section 2.</p>`;
     if (!found.length) {
-      $('wOut').innerHTML = `<p class="hint">No card name has all of “${esc(q)}”. Try fewer words, or <button type="button" class="ghost small" data-deep="1">search the wiki's text for it</button>.</p>`;
+      $('wOut').innerHTML = `<p class="hint">No card name has all of “${esc(q)}”. Try fewer words, or <button type="button" class="ghost small" data-deep="1">search the wiki's text for it</button>.</p>` + behind;
       return;
     }
-    $('wOut').innerHTML = `<p class="hint">${q ? `${found.length.toLocaleString()} of ${list.length.toLocaleString()} cards match` : `${found.length.toLocaleString()} cards`}, newest first.</p>` +
+    $('wOut').innerHTML = `<p class="hint">${q ? `${found.length.toLocaleString()} of ${list.length.toLocaleString()} cards match` : `${found.length.toLocaleString()} cards`}, newest first.</p>` + behind +
       '<div class="wlist">' + found.slice(0, wikiShown).map(cardButton).join('') + '</div>' +
       (found.length > wikiShown ? `<button type="button" class="ghost small" data-more="1">Show ${Math.min(20, found.length - wikiShown)} more</button>` : '');
   }
@@ -1617,6 +1620,7 @@ if (typeof module !== 'undefined') module.exports = ENGINE;
     if (b.dataset.title) wikiLoad(b.dataset.title);
     else if (b.dataset.more) showList(true);
     else if (b.dataset.deep) wikiSearch();
+    else if (b.dataset.quick) { $('kSa12').closest('details').open = true; $('kSa12').scrollIntoView({block: 'center'}); $('kSa12').focus(); }
     else if (b.dataset.reload) wikiLoad(b.dataset.reload, b.dataset.eza === '1');
   });
   const saved = store.get(CUR_KEY);
