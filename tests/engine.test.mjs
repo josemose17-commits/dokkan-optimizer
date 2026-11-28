@@ -192,3 +192,23 @@ test("reading a character card from the Dokkan wiki", () => {
   assert.equal(E.deriveAtk(r.rows, null).ncS, 30);
   assert.equal(E.cardForms("No card here").length, 0);
 });
+
+test("the character list matches any words of a card's name, with shorthand", () => {
+  const list = [
+    { title: "Fighter of Ultimate Radiance Super Saiyan 4 Gogeta", rarity: "LR" },
+    { title: "Peerless Gleam Super Saiyan 4 Gogeta", rarity: "UR" },
+    { title: "Outshining Darkness Super Gogeta", rarity: "UR" },
+    { title: "Blinding Radiance of the Decisive Strike Gohan (Beast)", rarity: "LR" },
+    { title: "Strength Beyond Gods Super Saiyan God SS Vegito", rarity: "UR" },
+    { title: "True Ultra Instinct Goku (Ultra Instinct)", rarity: "LR" },
+  ];
+  const names = (q, r) => plain(E.matchCards(list, q, r).map((c) => c.title.split(" ").slice(-2).join(" ")));
+  assert.equal(E.matchCards(list, "", "").length, 6, "an empty box shows everything");
+  assert.deepEqual(names("ssj4 gogeta"), ["4 Gogeta", "4 Gogeta"]);
+  assert.deepEqual(names("gogeta", "UR"), ["4 Gogeta", "Super Gogeta"]);
+  assert.deepEqual(names("lr gogeta"), ["4 Gogeta"], "lr in the box picks the rarity");
+  assert.deepEqual(names("beast gohan"), ["Gohan (Beast)"], "words in any order");
+  assert.deepEqual(names("ssgss vegito"), ["SS Vegito"]);
+  assert.deepEqual(names("ui goku"), ["(Ultra Instinct)"]);
+  assert.equal(E.matchCards(list, "broly", "").length, 0);
+});
