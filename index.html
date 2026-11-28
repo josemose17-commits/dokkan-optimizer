@@ -144,6 +144,13 @@ td .tag{display:inline-block;padding:1px 6px;border-radius:999px;border:1px soli
 #atkScope{gap:8px}
 details.mini summary{cursor:pointer;font-size:13px;color:var(--acc);font-weight:600}
 .timeline{margin-top:14px;grid-column:1 / -1}
+.finder{display:flex;flex-direction:column;gap:6px}
+.wrow{display:flex;gap:8px}
+.wrow input{flex:1}
+.wlist{display:flex;flex-direction:column;gap:6px;margin-top:2px}
+.wlist button{text-align:left;font-weight:500;white-space:normal}
+.wlist small{color:var(--muted);margin-left:6px}
+#wOut p{margin:2px 0;font-size:13px}
 .quick{border:2px solid var(--acc);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
 .kout{font-size:13px}
 .kout ul{margin:2px 0 6px;padding-left:18px}
@@ -181,6 +188,11 @@ details.mini summary{cursor:pointer;font-size:13px;color:var(--acc);font-weight:
 <details class="sec" open>
 <summary><h2>1. Character</h2></summary>
 <div class="secbody">
+  <div class="finder">
+    <label class="f wide" for="wQuery">Find the character<span class="hint">Search the Dokkan wiki for any UR or LR card, pick it, and the page fills in its kit for you. Needs an internet connection.</span></label>
+    <div class="wrow"><input id="wQuery" type="search" placeholder="e.g. ssj4 gogeta, broly, beast gohan" aria-label="Character to find" autocomplete="off"><button id="wGo" type="button">Search</button></div>
+    <div id="wOut" aria-live="polite"></div>
+  </div>
   <label class="f wide">Name or notes<input id="notes" data-k type="text" value="Example: TEQ LR"></label>
   <label class="f">Type<span class="hint">Sets the free star skill on the board</span>
     <select id="type" data-k><option value="agl">AGL</option><option value="teq" selected>TEQ</option><option value="int">INT</option><option value="str">STR</option><option value="phy">PHY</option></select></label>
@@ -1042,7 +1054,49 @@ const ENGINE = (() => {
     return {rows, atk, filled, skipped, check};
   }
 
-  return {SN, SS, Z, AMT_TYPES, AMT_DEFAULT, FX_SRC, FX_LAST, norm, FX_WHAT, FX_WHEN, FX_POS, fxName, parseBoard, boardTotals, parseOrbs, stdOrbs, orbTotals, slotAdvice, weights, evalBuild, score, parseLevels, search, formSet, evalAll, scoreAll, readKit, deriveAtk, BUILD_TYPES};
+  // ---- Character cards from the Dokkan wiki ----
+  // A card page holds one {{Characters ...}} block per form (base, transformation, exchange).
+  // Split a template's body on the pipes that aren't inside [[links]] or {{templates}}.
+  function templateParams(body) {
+    const parts = []; let depth = 0, cur = '';
+    for (let i = 0; i < body.length; i++) {
+      const two = body.substr(i, 2);
+      if (two === '{{' || two === '[[') { depth++; cur += two; i++; continue; }
+      if ((two === '}}' || two === ']]') && depth > 0) { depth--; cur += two; i++; continue; }
+      if (body[i] === '|' && depth === 0) { parts.push(cur); cur = ''; continue; }
+      cur += body[i];
+    }
+    parts.push(cur);
+    const out = {};
+    for (const p of parts.slice(1)) { const k = p.indexOf('='); if (k > 0) out[p.slice(0, k).trim()] = p.slice(k + 1).trim(); }
+    return out;
+  }
+  function cardForms(wikitext) {
+    const t = String(wikitext || ''), forms = [];
+    let i = t.indexOf('{{Characters');
+    while (i >= 0) {
+      let depth = 0, j = i;
+      for (; j < t.length - 1; j++) {
+        const two = t.substr(j, 2);
+        if (two === '{{') { depth++; j++; } else if (two === '}}') { depth--; j++; if (!depth) break; }
+      }
+      const p = templateParams(t.slice(i + 2, j - 1)), type = String(p.type || '').toUpperCase();
+      const kit = {sa12: p['SA description'] || '', sa18: p['UltraSA description'] || '', passive: p['PS description'] || '', active: p['Active skill'] || ''};
+      const zKey = {sa12: 'SA description Z', sa18: 'UltraSA description Z', passive: 'PS description Z', active: 'Active skill Z'};
+      const hasZ = Object.values(zKey).some(k => p[k]);
+      forms.push({title: p.name2 || '', subtitle: p.name1 || '', rarity: /LR/i.test(p.rarity || '') ? 'LR' : 'UR',
+        cls: type[0] === 'E' ? 'Extreme' : 'Super', type: ['AGL', 'TEQ', 'INT', 'STR', 'PHY'].find(x => type.endsWith(x)) || '',
+        categories: (String(p.Category || '').match(/\[\[([^\]|]+)/g) || []).map(x => x.slice(2).trim()),
+        ki12: parseFloat(p['12 ki']) || null, acquired: p.acquired || '', kit,
+        kitZ: hasZ ? Object.fromEntries(Object.keys(kit).map(k => [k, p[zKey[k]] || kit[k]])) : null});
+      i = t.indexOf('{{Characters', j);
+    }
+    return forms;
+  }
+  // Kit text as it reads in the game: headings, then "- " effect lines, without the wiki's markup.
+  function kitText(t) { return kitLines(t).map(x => x.head ? x.line : '- ' + x.line).join('\n'); }
+
+  return {SN, SS, Z, AMT_TYPES, AMT_DEFAULT, FX_SRC, FX_LAST, norm, FX_WHAT, FX_WHEN, FX_POS, fxName, parseBoard, boardTotals, parseOrbs, stdOrbs, orbTotals, slotAdvice, weights, evalBuild, score, parseLevels, search, formSet, evalAll, scoreAll, readKit, deriveAtk, BUILD_TYPES, cardForms, kitText};
 })();
 if (typeof module !== 'undefined') module.exports = ENGINE;
 </script>
@@ -1173,13 +1227,10 @@ if (typeof module !== 'undefined') module.exports = ENGINE;
   });
   $('fxAdd').addEventListener('click', () => { const a = getFx(); a.push({what: 'dr', src: 'passive', when: 'start', pos: 'any', lasts: '1', late: false}); setFx(a); });
   // ---- Quick fill from pasted kit text ----
-  $('kFill').addEventListener('click', () => {
-    const txt = {sa12: $('kSa12').value, sa18: $('lr').value === '1' ? $('kSa18').value : '', passive: $('kPassive').value, active: $('kActive').value};
-    if (!Object.values(txt).some(t => t.trim())) { $('kOut').innerHTML = '<p>Paste at least the Passive Skill or a Super Attack first.</p>'; return; }
-    const r = E.readKit(txt, $('lr').value === '1', $('kEza').checked);
-    // Each form gets its own rows and section 3 numbers. A new fill replaces the rows the
-    // last fill of that form made; rows added by hand stay. The untouched example rows go.
-    const multi = formCount() > 1, tab = multi ? String(Math.min(+$('kForm').value || 0, formCount() - 1)) : 'all';
+  // Each form gets its own rows and section 3 numbers. A new fill replaces the rows the
+  // last fill of that form made; rows added by hand stay. The untouched example rows go.
+  function fillKit(txt, eza, tab) {
+    const r = E.readKit(txt, $('lr').value === '1', eza), multi = formCount() > 1;
     let rows = getFx();
     if (JSON.stringify(rows) === JSON.stringify(DEFAULT_FX.map(E.norm))) rows = [];
     // Rows filled while there was one form belong to the first form once there are more.
@@ -1191,9 +1242,20 @@ if (typeof module !== 'undefined') module.exports = ENGINE;
     $('link').checked = true;
     putStats(r.atk);
     saveTab(); schedule();
+    return r;
+  }
+  // What a fill did, per form.
+  function kitReport(parts) {
     const L = (t, a, cls) => a.length ? `<b>${t}</b><ul class="${cls || ''}">${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
-    $('kOut').innerHTML = L(`Filled in${multi ? ' for ' + esc(formMap()[tab]) : ''}: ${r.rows.length} effect row${r.rows.length === 1 ? '' : 's'} and the Super numbers in section 3`, r.filled) + L('Check these', r.check, 'chk-l') +
-      (r.skipped.length ? `<details class="mini"><summary>Left out because they don't change the slot or build (${r.skipped.length})</summary><ul>${r.skipped.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : '');
+    return parts.map(({label, r}) => L(`Filled in${label ? ' for ' + esc(label) : ''}: ${r.rows.length} effect row${r.rows.length === 1 ? '' : 's'} and the Super numbers in section 3`, r.filled) + L('Check these', r.check, 'chk-l') +
+      (r.skipped.length ? `<details class="mini"><summary>Left out because they don't change the slot or build (${r.skipped.length})</summary><ul>${r.skipped.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : '')).join('');
+  }
+  $('kFill').addEventListener('click', () => {
+    const txt = {sa12: $('kSa12').value, sa18: $('lr').value === '1' ? $('kSa18').value : '', passive: $('kPassive').value, active: $('kActive').value};
+    if (!Object.values(txt).some(t => t.trim())) { $('kOut').innerHTML = '<p>Paste at least the Passive Skill or a Super Attack first.</p>'; return; }
+    const multi = formCount() > 1, tab = multi ? String(Math.min(+$('kForm').value || 0, formCount() - 1)) : 'all';
+    const r = fillKit(txt, $('kEza').checked, tab);
+    $('kOut').innerHTML = kitReport([{label: multi ? formMap()[tab] : '', r}]);
   });
   $('fxClear').addEventListener('click', () => {
     if ($('fxClear').dataset.armed !== '1') { $('fxClear').dataset.armed = '1'; $('fxClear').textContent = 'Confirm clear'; setTimeout(() => { $('fxClear').dataset.armed = ''; $('fxClear').textContent = 'Clear rows'; }, 2500); return; }
@@ -1425,13 +1487,13 @@ if (typeof module !== 'undefined') module.exports = ENGINE;
   const START = Object.assign(getState(), {notes: '', effects: '[]'});
   // Settings that belong to the player, not the character: kept by New character.
   const ACCOUNT = ['orbMode', 'u0', 's0', 'd0', 'u1', 's1', 'd1', 'u2', 's2', 'd2', 'o0', 'o1', 'o2', 'o3', 'o4', 'o5', 'o6', 'inv', 'statOrbs', 'own', 'wD', 'wT', 'wS'];
-  function resetPage(keepAccount) {
+  function resetPage(keepAccount, quiet) {
     const s = Object.assign({}, START), now = getState();
     if (keepAccount) ACCOUNT.forEach(k => { s[k] = now[k]; });
     setState(s);
     ['kSa12', 'kSa18', 'kPassive', 'kActive'].forEach(id => { $(id).value = ''; });
     $('kEza').checked = false; $('kOut').innerHTML = ''; $('profName').value = '';
-    schedule(); $('notes').focus();
+    schedule(); if (!quiet) $('notes').focus();
   }
   // A second click within a few seconds confirms, like Delete.
   function confirmClick(btn, label, act) {
@@ -1442,6 +1504,66 @@ if (typeof module !== 'undefined') module.exports = ENGINE;
   }
   confirmClick($('newChar'), 'New character', () => resetPage(true));
   confirmClick($('clearAll'), 'Clear all', () => resetPage(false));
+
+  // ---- Find a character on the Dokkan wiki, through its public API ----
+  const WIKI = 'https://dbz-dokkanbattle.fandom.com';
+  const wikiApi = params => fetch(WIKI + '/api.php?' + new URLSearchParams(Object.assign({format: 'json', origin: '*'}, params)))
+    .then(res => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); });
+  const wikiLink = title => `${WIKI}/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`;
+  const offline = '<p class="hint">Couldn’t reach the Dokkan wiki. Check your connection, or paste the kit into Quick fill in section 2.</p>';
+  let wikiSeq = 0;
+  async function wikiSearch() {
+    const q = $('wQuery').value.trim(), my = ++wikiSeq;
+    if (!q) return;
+    $('wOut').innerHTML = '<p class="hint">Searching the Dokkan wiki…</p>';
+    try {
+      // Pages matching the words, keeping only UR and LR character cards.
+      const d = await wikiApi({action: 'query', generator: 'search', gsrsearch: q, gsrnamespace: 0, gsrlimit: 50, prop: 'categories', clcategories: 'Category:LR|Category:UR', cllimit: 'max'});
+      if (my !== wikiSeq) return;
+      const cards = Object.values((d.query && d.query.pages) || {}).filter(p => p.categories).sort((a, b) => a.index - b.index).slice(0, 12);
+      $('wOut').innerHTML = cards.length ? '<div class="wlist">' + cards.map(p => `<button type="button" class="ghost" data-title="${esc(p.title)}">${esc(p.title)}<small>${esc(p.categories[0].title.replace('Category:', ''))}</small></button>`).join('') + '</div>'
+        : '<p class="hint">No UR or LR card found. Try fewer or other words, e.g. "ssj4 gogeta" or "broly".</p>';
+    } catch (err) { if (my === wikiSeq) $('wOut').innerHTML = offline; }
+  }
+  async function wikiLoad(title, eza) {
+    const my = ++wikiSeq;
+    $('wOut').innerHTML = `<p class="hint">Loading ${esc(title)}…</p>`;
+    let forms;
+    try {
+      const d = await wikiApi({action: 'parse', page: title, prop: 'wikitext', redirects: 1});
+      forms = E.cardForms(d.parse && d.parse.wikitext && d.parse.wikitext['*']);
+    } catch (err) { if (my === wikiSeq) $('wOut').innerHTML = offline; return; }
+    if (my !== wikiSeq) return;
+    if (!forms.length) { $('wOut').innerHTML = `<p class="hint">${esc(title)} has no character card the page can read. Paste its kit into Quick fill in section 2 instead.</p>`; return; }
+    const z = forms.some(f => f.kitZ), useZ = z && eza !== false, n = Math.min(3, forms.length), f0 = forms[0];
+    // A loaded card is a new character: the player's orbs and priorities stay.
+    resetPage(true, true);
+    $('notes').value = `${f0.rarity} ${f0.title}${f0.subtitle ? ' (' + f0.subtitle + ')' : ''}${useZ ? ', Extreme Z-Awakened' : ''}`;
+    if (f0.type) $('type').value = f0.type.toLowerCase();
+    $('lr').value = f0.rarity === 'LR' ? '1' : '0';
+    $('formN').value = String(n);
+    forms.slice(0, n).forEach((f, i) => { $('f' + i + 'Name').value = f.title || `Form ${i + 1}`; });
+    $('formN').dispatchEvent(new Event('change'));
+    $('kEza').checked = useZ;
+    const kit = f => { const k = useZ && f.kitZ ? f.kitZ : f.kit; return {sa12: E.kitText(k.sa12), sa18: f.rarity === 'LR' ? E.kitText(k.sa18) : '', passive: E.kitText(k.passive), active: E.kitText(k.active)}; };
+    const parts = forms.slice(0, n).map((f, i) => ({label: n > 1 ? f.title || `Form ${i + 1}` : '', r: fillKit(kit(f), useZ, n > 1 ? String(i) : 'all')}));
+    // Show the first form's text in Quick fill, so it can be checked or changed and filled again.
+    const k0 = kit(f0);
+    $('kSa12').value = k0.sa12; $('kSa18').value = k0.sa18; $('kPassive').value = k0.passive; $('kActive').value = k0.active;
+    if (n > 1) { $('kForm').value = '0'; switchTab(0); }
+    const other = z ? ` <button type="button" class="ghost" data-reload="${esc(title)}" data-eza="${useZ ? '0' : '1'}">Load the ${useZ ? 'base' : 'Extreme Z-Awakened'} version instead</button>` : '';
+    const more = forms.length > n ? ` It has ${forms.length} forms; the first ${n} were loaded.` : '';
+    $('wOut').innerHTML = `<p>Loaded <a href="${wikiLink(title)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a> from the Dokkan wiki${useZ ? ', Extreme Z-Awakened' : ''}${n > 1 ? `, ${n} forms` : ''}.${more} What it filled in is under Quick fill in section 2.${other}</p>`;
+    $('kOut').innerHTML = `<p>From the Dokkan wiki: <a href="${wikiLink(title)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a>. The wiki is written by players, so check what's flagged below.</p>` + kitReport(parts);
+  }
+  $('wGo').addEventListener('click', wikiSearch);
+  $('wQuery').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); wikiSearch(); } });
+  $('wOut').addEventListener('click', ev => {
+    const b = ev.target.closest('button');
+    if (!b) return;
+    if (b.dataset.title) wikiLoad(b.dataset.title);
+    else if (b.dataset.reload) wikiLoad(b.dataset.reload, b.dataset.eza === '1');
+  });
   const saved = store.get(CUR_KEY);
   if (saved) setState(saved); else { renderFx(); renderTabs(); }
   refreshProfiles();

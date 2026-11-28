@@ -148,3 +148,47 @@ When HP is 50% or less
   // Slot 1: the position effects are off.
   assert.deepEqual(plain(E.deriveAtk(r.rows, null, 1)), { natS: 1, natC: 0, natQ: 50, ncS: 0, ncN: 0, nd: 0, counters: 0, cMult: 200, eat: false });
 });
+
+// A character page as the Dokkan wiki stores it: one {{Characters}} block per form.
+const CARD = `{{Characters
+|name1 = Raging Counterattack
+|name2 = Bardock
+|rarity = UR
+|type = SAGL
+|SA description = Raises DEF<ref>Raises DEF by 30% for 99 turns</ref> and causes immense damage to enemy
+|PS description = <b>Basic effect(s)</b><br>- ATK & DEF 120%{{Passive|UpArrow}}<hr>
+|PS description Z = <b>Basic effect(s)</b><br>- Ki +2 and ATK & DEF 150%{{Passive|UpArrow}}<br>- Damage reduction rate 10%{{Passive|UpArrow}}<hr>
+|Category = [[Pure Saiyans]] - [[Kamehameha (Category)|Kamehameha]] - [[Goku's Family]]
+|12 ki = 150%
+}}
+<tabber>
+{{Characters
+|name1 = Raging Counterattack
+|name2 = Super Saiyan Bardock
+|rarity = UR
+|type = SAGL
+|SA description = Greatly raises ATK & DEF for 1 turn<ref>Raises [[Super Attack Multipliers|SA Multiplier]] and DEF by 50% for 1 turn</ref> and causes immense damage to enemy
+|PS description Z = <b>Basic effect(s)</b><br>- Medium chance<ref>30% chance of performing a critical hit</ref> of performing a critical hit<hr>
+|acquired = After using Active Skill
+|12 ki =  150%|24 ki = 200%
+}}
+</tabber>`;
+
+test("reading a character card from the Dokkan wiki", () => {
+  const forms = E.cardForms(CARD);
+  assert.equal(forms.length, 2, "base and transformed form");
+  const [base, ssj] = forms;
+  assert.deepEqual(plain([base.title, base.subtitle, base.rarity, base.cls, base.type, base.ki12]), ["Bardock", "Raging Counterattack", "UR", "Super", "AGL", 150]);
+  assert.deepEqual(plain(base.categories), ["Pure Saiyans", "Kamehameha (Category)", "Goku's Family"], "a link's label doesn't split the list");
+  assert.ok(base.kitZ, "it has an Extreme Z-Awakened passive");
+  assert.match(base.kitZ.sa12, /Raises DEF/, "no Z version of the Super, so the base one is used");
+  assert.equal(E.kitText(base.kitZ.passive), "Basic effect(s)\n- Ki +2 and ATK & DEF 150%↑\n- Damage reduction rate 10%↑");
+  assert.equal(ssj.acquired, "After using Active Skill");
+  assert.equal(ssj.ki12, 150, "a second field on the same line doesn't leak in");
+  assert.match(ssj.kit.sa12, /Greatly raises ATK & DEF for 1 turn.*immense damage/, "a link inside a footnote doesn't cut the Super short");
+  // The text reads like Quick fill's: immense damage at Extreme Z-Awakened UR level 15 = 6.3, 50% for 1 turn, crit 30%.
+  const k = ssj.kitZ, r = E.readKit({ sa12: E.kitText(k.sa12), passive: E.kitText(k.passive) }, false, true);
+  assert.deepEqual(plain(r.atk), { mMain: 6.3, rMain: 50 });
+  assert.equal(E.deriveAtk(r.rows, null).ncS, 30);
+  assert.equal(E.cardForms("No card here").length, 0);
+});
