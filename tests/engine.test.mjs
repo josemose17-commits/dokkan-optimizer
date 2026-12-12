@@ -230,3 +230,29 @@ test("the best advisor joins, but never as the same person as a player", () => {
   assert.ok(!r.players.some(p => d.chars[p.id].n === "Brain A"));
   assert.ok(r.upgrades.advs.some(x => x.id === "24") || r.upgrades.advs.length === 0);
 });
+
+test("goals turn into stat weights: total, a role doubled, or your own", () => {
+  assert.deepEqual([...E.goalWeights("total")], [1, 1, 1, 1, 1, 1]);
+  assert.deepEqual([...E.goalWeights("position", "FW")], [1, 1, 1, 1, 1, 2]);
+  assert.deepEqual([...E.goalWeights("position", "MF")], [1, 2, 1, 2, 1, 1]);
+  assert.deepEqual([...E.goalWeights("position", "DF")], [1, 1, 2, 1, 2, 1]);
+  assert.deepEqual([...E.goalWeights("custom", null, [0, 3, 1, 1, -2, 1])], [0, 3, 1, 1, 0, 1]);
+});
+
+test("it finds where the team plays a character, by card or by person", () => {
+  const d = E.compact(teamFixture());
+  const t = E.team(d, { mode: 5, kLink: 0 });
+  const at = E.roleInTeam(d, t, "4");
+  assert.equal(at.role, "FW");
+  // Brain A's other card (id 2 vs 7) still counts as the same person.
+  const brain = t.rows.find(r => r.id && d.chars[r.id].n === "Brain A");
+  if (brain) assert.equal(E.roleInTeam(d, t, brain.id === "2" ? "7" : "2").role, brain.role);
+  assert.equal(E.roleInTeam(d, { rows: [] }, "4"), null);
+});
+
+test("a position goal moves the picks toward that role's stats", () => {
+  const d = E.compact(fixture());
+  const total = E.build(d, { mainId: "1", scenario: "SAVE BLUELOCK EX", friendLevel: 100, w: E.goalWeights("total") });
+  const fw = E.build(d, { mainId: "1", scenario: "SAVE BLUELOCK EX", friendLevel: 100, w: E.goalWeights("position", "FW") });
+  assert.ok(fw.ctx.rel[5] > total.ctx.rel[5]);
+});
