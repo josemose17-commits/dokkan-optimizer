@@ -8,7 +8,7 @@ An unofficial, phone-first builder for Blue Lock Project: World Champion: the tr
 2. Pick the character you're training, the scenario and your friend's card level. Then pick a goal: **Most total stats**, **Team position** (double the stats for the position your best 5v5 or 10v10 line-up plays this character, or for FW, MF or DF), or **Custom** stat weights. The "What it's chasing" bar shows how much each stat counts.
 3. **Best squad** shows the 4 support players, the friend to borrow, the advisor, the 4 support cards and the Ex card that score highest, with each card's top abilities, any Special Events the squad triggers, and missing cards worth getting.
 
-4. **Online team** (second tab): pick 5v5 or 10v10. 5v5 picks its own shape from your cards (at least one FW and one DF), or you choose one; 10v10 picks a formation, or you choose one. Each player shows their level, position rating, the stats that count, their own skills and a backup. Lock a card to keep it in, or leave one out. You can change what each position counts and how much skills count. Your saved bluelockdb teams are compared too.
+4. **Online team** (second tab): pick 5v5 or 10v10. For 5v5 you can ask for 1 or 2 teams (2 teams share no card, and no character unless you allow it; it aims for the highest combined total). 5v5 picks its own shape from your cards (at least one FW and one DF), or you choose one; 10v10 picks a formation, or you choose one. Each player shows their level, position rating, the stats that count, their own skills and a backup. Lock a card to keep it in, or leave one out. You can change what each position counts and how much skills count. Your saved bluelockdb teams are compared too.
 
 ## How it scores
 
@@ -26,7 +26,7 @@ Online team: a card's match stats are its base stats plus its level curve (your 
 node --test
 ```
 
-`tests/engine.test.mjs` uses a small made-up fixture shaped like an export. It checks that abilities are read into kinds, that the export is compacted with owned cards and levels, that squads fill every slot without repeating a character and favour the stat the character grows best, that levels, stat weights and the Team position goal change the result, that FLOW and Special Events count only in PLAN: FLOW, and that the team builder keeps match data, rescales out-of-scale stats, fills 5v5 (in a shape it picks) and 10v10 with different characters in rated positions, counts link skills by mode, adds level curves to stats, counts own skills by Intelligence, keeps locked and left-out cards, finds backups and follows an edited position stat mix.
+`tests/engine.test.mjs` uses a small made-up fixture shaped like an export. It checks that abilities are read into kinds, that the export is compacted with owned cards and levels, that squads fill every slot without repeating a character and favour the stat the character grows best, that levels, stat weights and the Team position goal change the result, that FLOW and Special Events count only in PLAN: FLOW, and that the team builder keeps match data, rescales out-of-scale stats, fills 5v5 (in a shape it picks) and 10v10 with different characters in rated positions, counts link skills by mode, adds level curves to stats, counts own skills by Intelligence, keeps locked and left-out cards, finds backups, follows an edited position stat mix, and builds two 5v5 teams with no shared card or character.
 
 ## History
 

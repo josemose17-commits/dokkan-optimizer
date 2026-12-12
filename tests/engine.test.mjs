@@ -243,6 +243,33 @@ test("each position's stat mix can be changed", () => {
   assert.match(E.roleLabel("FW"), /^FW: Kick Power/);
 });
 
+test("two 5v5 teams share no card, and no character unless allowed", () => {
+  const f = teamFixture();
+  const st = (sp, ph, te, kp, iq) => ({ stamina: 400e6, speed: sp, physical: ph, technical: te, kickPower: kp, intelligence: iq });
+  const add = (id, name, stats, apt) => { f.characters[id] = { card: { id, name, cardTitle: `[${name} test]`, stats }, characterName: name, maxLevel: 150, trainingBrackets: [], rawAbilities: {}, scenarioAbilities: [], positionAptitude: apt, matchSkills: [] }; };
+  add(9, "Kicker G", st(300e6, 300e6, 300e6, 800e6, 300e6), [{ position: "CF", rank: "A" }]);
+  add(10, "Wall H", st(600e6, 600e6, 600e6, 200e6, 300e6), [{ position: "CB", rank: "A" }]);
+  add(11, "Runner I", st(700e6, 300e6, 500e6, 300e6, 300e6), [{ position: "LMF", rank: "A" }]);
+  add(12, "Partner E", st(400e6, 400e6, 400e6, 600e6, 300e6), [{ position: "RWG", rank: "A" }]);
+  f.owned["blpwcdb-owned-cards"] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  const d = E.compact(f);
+  const persons = t => t.rows.map(x => d.chars[x.id].n);
+  const r = E.team(d, { mode: 5, teams: 2, kLink: 0, kSkill: 0 });
+  assert.equal(r.rows.length, 5);
+  assert.equal(r.second.rows.length, 5);
+  const a = r.rows.map(x => x.id), b = r.second.rows.map(x => x.id);
+  assert.ok(!a.some(id => b.includes(id)), "no card in both");
+  assert.ok(!persons(r).some(n => persons(r.second).includes(n)), "no character in both");
+  assert.ok(r.total >= r.second.total);
+  assert.ok(Math.abs(r.combined - r.total - r.second.total) < 1e-9);
+  // Allowing the same character can only help, and a locked card plays in one of the teams.
+  const same = E.team(d, { mode: 5, teams: 2, sameChar: true, kLink: 0, kSkill: 0 });
+  assert.ok(same.combined >= r.combined - 1e-9);
+  const lockedId = d.owned.chars.find(id => !a.includes(id) && !b.includes(id)) || "6";
+  const l = E.team(d, { mode: 5, teams: 2, kLink: 0, kSkill: 0, lock: [lockedId] });
+  assert.ok([...l.rows, ...l.second.rows].some(x => x.id === lockedId));
+});
+
 // Advisors: a separate made-up export.
 function advisorFixture() {
   const vals = (start, end) => Array.from({ length: 150 }, (_, i) => Math.round(start + ((end - start) * i) / 149));
