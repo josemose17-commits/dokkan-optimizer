@@ -151,22 +151,28 @@ test("it keeps stats, position ratings and link skills, and rescales stats on th
   assert.equal(d.teams[5][0].name, "Mine");
 });
 
-test("5v5 uses 5 different characters and puts the best kicker up front", () => {
+test("5v5 uses 5 different characters, puts the best kicker up front and picks its own shape", () => {
   const d = E.compact(teamFixture());
-  const r = E.team(d, { mode: 5, kLink: 0 });
+  const r = E.team(d, { mode: 5, kLink: 0, kSkill: 0 });
   const ids = r.rows.map(x => x.id);
   assert.equal(ids.filter(Boolean).length, 5);
   assert.equal(new Set(ids.map(id => d.chars[id].n)).size, 5);
-  assert.equal(r.rows[1].pos, "FW");
-  assert.equal(r.rows[1].id, "4");
+  assert.equal(r.rows[0].role, "FW");
+  assert.equal(r.rows.find(x => x.id === "4").role, "FW");
+  assert.ok(E.SHAPES5.some(s => s.name === r.formation));
+  assert.ok(r.rows.some(x => x.role === "DF"));
   assert.equal(r.saved[0].name, "Mine");
   assert.ok(r.total >= r.saved[0].total);
+  // A fixed shape is kept.
+  const f = E.team(d, { mode: 5, kLink: 0, kSkill: 0, formation: "1-1-3" });
+  assert.equal(f.formation, "1-1-3");
+  assert.equal(f.rows.filter(x => x.role === "FW").length, 3);
 });
 
 test("a strong enough link skill pulls its partner into the team", () => {
   const d = E.compact(teamFixture());
-  const off = E.team(d, { mode: 5, kLink: 0 });
-  const on = E.team(d, { mode: 5, kLink: 5 });
+  const off = E.team(d, { mode: 5, kLink: 0, kSkill: 0 });
+  const on = E.team(d, { mode: 5, kLink: 5, kSkill: 0 });
   assert.ok(!off.rows.some(x => x.id === "6") || off.links.length === 0);
   assert.ok(on.rows.some(x => x.id === "6") && on.rows.some(x => x.id === "3"));
   assert.equal(on.links[0].id, "901");
@@ -182,6 +188,59 @@ test("10v10 picks a formation, prefers rated positions and uses 10v10 links only
   assert.ok(r.links.every(l => d.ms[l.id].u === 2));
   const best = E.team(d, { mode: 10, formation: "best" });
   assert.ok(E.FORMATIONS.some(f => f.name === best.formation));
+});
+
+test("a card's level adds its curve to every stat and can win it a place", () => {
+  const f = teamFixture();
+  const curve = Object.fromEntries(Array.from({ length: 150 }, (_, i) => [i + 1, i * 10e6]));
+  for (const c of Object.values(f.characters)) c.curve = curve;
+  f.owned["blpwcdb-card-levels"] = { 6: [150, 0] };
+  const d = E.compact(f);
+  assert.ok(d.curves && Object.keys(d.curves).length >= 1);
+  const lv = E.cardLevel(d, "6");
+  assert.equal(lv.level, 150);
+  assert.equal(E.statsAt(d, "6", 150)[5], d.chars["6"].st[5] + 1490e6);
+  assert.equal(E.cardLevel(d, "3").level, 50);
+  assert.ok(E.cardLevel(d, "3").guessed);
+  const r = E.team(d, { mode: 5, kLink: 0, kSkill: 0 });
+  assert.ok(r.rows.some(x => x.id === "6"), "the Lv 150 card plays");
+  assert.equal(r.rows.find(x => x.id === "6").level, 150);
+});
+
+test("own skills count, scaled by Intelligence against the team", () => {
+  const f = teamFixture();
+  f.characters["6"].signatureSkills = [{ name: "Big Shot", magnitudeScore: 3, invokeRate: 10000 }];
+  const d = E.compact(f);
+  assert.equal(d.chars["6"].sk[0][0], "Big Shot");
+  const off = E.team(d, { mode: 5, kLink: 0, kSkill: 0 });
+  const on = E.team(d, { mode: 5, kLink: 0, kSkill: 1 });
+  assert.ok(!off.rows.some(x => x.id === "6"));
+  const row = on.rows.find(x => x.id === "6");
+  assert.ok(row && row.skill > 0);
+  assert.ok(row.mult >= 0.5 && row.mult <= 1.1);
+  // Below-average Intelligence lowers the trigger chance.
+  assert.ok(row.mult < 0.8);
+});
+
+test("locked cards always play, left-out cards never do, and each spot has a backup", () => {
+  const d = E.compact(teamFixture());
+  const base = E.team(d, { mode: 5, kLink: 0, kSkill: 0 });
+  const benched = base.rows.find(x => x.id === "4").id;
+  const r = E.team(d, { mode: 5, kLink: 0, kSkill: 0, lock: ["6"], out: [benched] });
+  assert.ok(r.rows.some(x => x.id === "6"));
+  assert.ok(!r.rows.some(x => x.id === benched));
+  assert.ok(base.rows.every(x => x.backup && !base.rows.some(y => y.id === x.backup.id) && x.backup.loss >= 0));
+  const t = E.team(d, { mode: 10, formation: "4-3-3", lock: ["6"] });
+  assert.ok(t.rows.some(x => x.id === "6"));
+});
+
+test("each position's stat mix can be changed", () => {
+  const d = E.compact(teamFixture());
+  assert.deepEqual([...E.roleWeights().FW], [...E.ROLE_W.FW]);
+  // Make FW all about Speed: the fastest card (3) becomes the forward.
+  const r = E.team(d, { mode: 5, kLink: 0, kSkill: 0, formation: "1-2-2", roleW: { FW: [0, 1, 0, 0, 0, 0] } });
+  assert.equal(r.rows.find(x => x.role === "FW").id, "3");
+  assert.match(E.roleLabel("FW"), /^FW: Kick Power/);
 });
 
 // Advisors: a separate made-up export.
@@ -231,11 +290,12 @@ test("the best advisor joins, but never as the same person as a player", () => {
   assert.ok(r.upgrades.advs.some(x => x.id === "24") || r.upgrades.advs.length === 0);
 });
 
-test("goals turn into stat weights: total, a role doubled, or your own", () => {
+test("goals turn into stat weights: total, a role's mix (main stat doubled), or your own", () => {
   assert.deepEqual([...E.goalWeights("total")], [1, 1, 1, 1, 1, 1]);
-  assert.deepEqual([...E.goalWeights("position", "FW")], [1, 1, 1, 1, 1, 2]);
-  assert.deepEqual([...E.goalWeights("position", "MF")], [1, 2, 1, 2, 1, 1]);
-  assert.deepEqual([...E.goalWeights("position", "DF")], [1, 1, 2, 1, 2, 1]);
+  assert.deepEqual([...E.goalWeights("position", "FW")], [1, 1.25, 1.25, 1.25, 1, 2]);
+  assert.deepEqual([...E.goalWeights("position", "MF")], [1, 2, 1.5, 2, 1, 1.5]);
+  assert.deepEqual([...E.goalWeights("position", "DF")], [1, 2, 2, 2, 1, 1]);
+  assert.deepEqual([...E.goalWeights("position", "FW", null, { FW: [0, 0, 0, 0, 2, 0] })], [1, 1, 1, 1, 2, 1]);
   assert.deepEqual([...E.goalWeights("custom", null, [0, 3, 1, 1, -2, 1])], [0, 3, 1, 1, 0, 1]);
 });
 
