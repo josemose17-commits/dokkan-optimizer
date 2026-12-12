@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Blue Lock Builder</title>
 <meta name="robots" content="noindex, nofollow, noarchive">
-<meta name="description" content="Unofficial training squad builder for Blue Lock Project: World Champion: picks the support players, support cards, Ex card and friend borrow that give your character the highest stats.">
+<meta name="description" content="Unofficial Blue Lock Project: World Champion builder: the training squad that gives your character the highest stats, and your strongest 5v5 and 10v10 online teams.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Saira+Semi+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
@@ -52,6 +52,11 @@ button{min-height:44px;border-radius:10px;border:1px solid var(--line);backgroun
 .pts{font:700 1.1rem var(--display);white-space:nowrap;color:var(--good)}
 .why{margin:4px 0 0;padding-left:1.2em;color:var(--muted);font-size:.9rem}
 .why li{margin:0 0 2px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
+.tabs button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+.seg{display:flex;gap:8px;margin:0 0 10px}
+.seg button{flex:1}
+.pos{display:inline-block;min-width:3.2em;font:700 .85rem var(--display);color:var(--muted)}
 details summary{cursor:pointer;font-weight:700;min-height:32px}
 ul{margin:0 0 8px;padding-left:1.3em}
 li{margin:0 0 4px}
@@ -61,7 +66,11 @@ footer{color:var(--muted);font-size:.9rem;padding:4px 2px}
 <body>
 <main>
   <h1>Blue Lock <span>Builder</span></h1>
-  <p class="sub">Training squad builder for PWC: the support players, support cards, Ex card and friend borrow that give your character the highest stats, from the cards you own.</p>
+  <p class="sub">For PWC: the training squad that gives your character the highest stats, and your strongest 5v5 and 10v10 online teams, from the cards you own.</p>
+  <div class="tabs" role="group" aria-label="Builder">
+    <button type="button" id="tab-train" aria-pressed="true">Training squad</button>
+    <button type="button" id="tab-team" aria-pressed="false">Online team</button>
+  </div>
 
   <section aria-labelledby="h-data">
     <h2 id="h-data">Your cards</h2>
@@ -98,6 +107,20 @@ footer{color:var(--muted);font-size:.9rem;padding:4px 2px}
     </details>
   </section>
 
+  <section aria-labelledby="h-team" id="team" hidden>
+    <h2 id="h-team">Online team</h2>
+    <div class="seg" role="group" aria-label="Match size">
+      <button type="button" id="m5" aria-pressed="true">5v5</button>
+      <button type="button" id="m10" aria-pressed="false">10v10</button>
+    </div>
+    <div class="grid">
+      <div id="formwrap" hidden><label for="formation">Formation</label><select id="formation"></select></div>
+      <div><label for="klink">How much each link skill counts</label><input id="klink" type="number" inputmode="decimal" min="0" max="3" step="0.05"></div>
+    </div>
+    <p class="muted small" style="margin-top:8px">A player at full strength in a slot is 10–12 points. A link skill at 0.2 is worth about 1–2 points; raise it if link skills win your matches.</p>
+    <div id="teamres"></div>
+  </section>
+
   <section aria-labelledby="h-how">
     <h2 id="h-how">How it decides</h2>
     <ul>
@@ -107,6 +130,14 @@ footer{color:var(--muted);font-size:.9rem;padding:4px 2px}
       <li><b>Abilities:</b> every one counts: Training, Drill and Constant boosts, growth rate up, Special Lecture Bonus, Training Bonus, Lecture and Special Training rates, Extra Bonus, Skill Level Up and drill Limit Breaks. FLOW points count only in the PLAN: FLOW scenarios, where FLOW powers the CHALLENGE bonuses (Boostroom guide).</li>
       <li><b>Special Events:</b> a support card whose event needs certain Training Players (such as Reo or Nagi) earns its FLOW points only when one of them is in the squad, so the builder tries squads that include them.</li>
       <li><b>Search:</b> it tries every set of 4 from your best 8 support cards with your top friend options and fills the support players best-first, then keeps the highest total.</li>
+    </ul>
+    <h3>Online team</h3>
+    <ul>
+      <li><b>Slots:</b> 5v5 has MF, FW, MF, DF, DF. 10v10 uses the formations 4-3-3, 4-2-4, 4-4-2, 3-1-4-2 and 3-4-3 (from bluelockdb's Team Builder). "Best formation" tries all five.</li>
+      <li><b>Player in a slot:</b> FW uses Kick Power, MF uses Speed + Technical, DF uses Physical + Intelligence, as a share of the best card in your file. That's multiplied by the position rating: S ×1.2, A ×1.1, B ×1, C ×0.8, no rating ×0.5 (bluelockdb's Team Builder values). In 5v5 the best rating among that role's positions counts.</li>
+      <li><b>Link skills:</b> a link match skill switches on when enough of its cards are on the pitch (5v5 links in 5v5, 10v10 links in 10v10). Each is worth its skill strength times its chance to trigger, as bluelockdb rates them, times your link weight.</li>
+      <li><b>Search:</b> 5v5 checks every line-up of 5 different characters you own. 10v10 starts from a greedy line-up and keeps swapping players while the total rises, from 12 starts per formation.</li>
+      <li><b>Stats:</b> each card's stats come from your file; your card levels aren't applied. A few cards in the file have stats on a much larger scale than the rest; those keep their stat shape at a typical total and are marked "estimated".</li>
     </ul>
     <p><b>Estimates:</b> how much each kind of ability counts against the others (under the settings above), the friend's level, and level 50 for any card whose level isn't in your file. PLAN: FLOW and Challenge W uses the PLAN: FLOW and Challenge scenario bonuses, since the file lists only that one. Advisors aren't scored: the file has no advisor data.</p>
     <p class="muted small">Sources: your bluelockdb export (bluelockdb.com) · <a href="https://boostroom.com/blog/blue-lock-pwc-training-guide-best-formations-stats-and-support-cards">Boostroom: Blue Lock PWC training guide</a> · <a href="https://www.gamezebo.com/walkthroughs/blue-lock-project-world-champion-guide/">Gamezebo: beginner guide</a></p>
@@ -211,8 +242,9 @@ const ENGINE = (() => {
     const sets = [...Object.values(chars), ...Object.values(sups), ...Object.values(chars).flatMap(c => Object.values(c.sc))];
     for (const c of sets) for (const [k, , vals] of c.ab) bump(k, Math.max(...vals));
     for (const c of Object.values(sups)) if (c.need) bump("FS", c.need.pts);
+    const tm = compactTeam(raw, chars);
     return {
-      v: 1, scraped: String(raw.scraped || ""), chars, sups, norm,
+      v: 2, scraped: String(raw.scraped || ""), chars, sups, norm, ms: tm.ms, teams: tm.teams,
       owned: {
         chars: (o["blpwcdb-owned-cards"] || []).map(String).filter(id => chars[id]),
         sups: (o["blpwcdb-owned-support-cards"] || []).map(String).filter(id => sups[id]),
@@ -356,6 +388,153 @@ const ENGINE = (() => {
     return { ...best, ctx: { level: ctx.level, g: ctx.g, share: ctx.share, rel: ctx.rel, mode: ctx.mode, flow: ctx.flow }, upgrades: { sups: supUps, chars: charUps } };
   }
 
+
+  // ---- Team builder (online 5v5 and 10v10) ----
+  // Role stats, position groups, 5v5 slots, 10v10 formations and position-rating multipliers follow bluelockdb's Team Builder.
+  const ROLE_STATS = { FW: [5], MF: [1, 3], DF: [2, 4] };
+  const POS_ROLE = { CF: "FW", LWG: "FW", RWG: "FW", OMF: "MF", DMF: "MF", LMF: "MF", RMF: "MF", CB: "DF", LSB: "DF", RSB: "DF" };
+  const APT = { S: 1.2, A: 1.1, B: 1, C: 0.8, "-": 0.5 };
+  const FIVE = ["MF", "FW", "MF", "DF", "DF"];
+  const FORMATIONS = [{"name": "4-3-3", "slots": ["CF", "LWG", "RWG", "OMF", "OMF", "DMF", "CB", "CB", "LSB", "RSB"]}, {"name": "4-2-4", "slots": ["CF", "CF", "LWG", "RWG", "OMF", "OMF", "CB", "CB", "LSB", "RSB"]}, {"name": "4-4-2", "slots": ["CF", "CF", "DMF", "DMF", "LMF", "RMF", "CB", "CB", "LSB", "RSB"]}, {"name": "3-1-4-2", "slots": ["CF", "CF", "OMF", "OMF", "DMF", "LMF", "RMF", "CB", "CB", "CB"]}, {"name": "3-4-3", "slots": ["CF", "LWG", "RWG", "DMF", "DMF", "LMF", "RMF", "CB", "CB", "CB"]}];
+  // How much one link match skill counts against a player at full strength in a slot (an estimate; adjustable on the page).
+  const LINK_K = 0.2;
+  const linkValue = sk => (sk || []).reduce((a, x) => a + num(x.magnitudeScore) * Math.min(1, num(x.invokeRate) / 10000), 0);
+
+  function compactTeam(raw, chars) {
+    const ms = {};
+    for (const [id, c] of Object.entries(raw.characters)) {
+      const st = (c.card && c.card.stats) || {};
+      chars[id].st = BRACKET.map(k => num(st[k]));
+      chars[id].ap = Object.fromEntries((c.positionAptitude || []).map(a => [a.position, a.rank]));
+      for (const m of c.matchSkills || []) {
+        if (ms[m.id] || ![1, 2].includes(m.useType)) continue;
+        ms[m.id] = { u: m.useType, rc: num(m.requireCount), req: (m.requiredCards || []).map(r => String(r.mCharaId)), ev: linkValue(m.skills), sk: (m.skills || []).map(x => x.name) };
+      }
+    }
+    // Some cards' stats in the export are on a far larger scale than the rest; keep their shape at a typical total.
+    const totals = Object.values(chars).map(c => c.st.reduce((a, b) => a + b, 0)).filter(t => t > 0).sort((a, b) => a - b);
+    const median = totals.length ? totals[Math.floor(totals.length / 2)] : 0;
+    for (const c of Object.values(chars)) {
+      const t = c.st.reduce((a, b) => a + b, 0);
+      if (median && (t > median * 5 || t < median / 5)) { c.st = c.st.map(v => (v * median) / t); c.stFix = 1; }
+    }
+    const o = raw.owned || {};
+    const teams = key => (o[key] || []).map((t, i) => t && Array.isArray(t.data) ? { name: t.name || `Team ${i + 1}`, ids: t.data.map(x => (x && x.cardId != null ? String(x.cardId) : null)) } : null).filter(Boolean);
+    return { ms, teams: { 5: teams("blpwcdb-5v5-saved-teams"), 10: teams("blpwcdb-10v10-saved-teams") } };
+  }
+
+  function roleMax(data) {
+    const m = { FW: 0, MF: 0, DF: 0 };
+    for (const c of Object.values(data.chars)) for (const r in ROLE_STATS) m[r] = Math.max(m[r], ROLE_STATS[r].reduce((a, i) => a + (c.st ? c.st[i] : 0), 0));
+    return m;
+  }
+  function slotFit(c, pos, five, rmax) {
+    const role = five ? pos : POS_ROLE[pos];
+    const raw = ROLE_STATS[role].reduce((a, i) => a + (c.st ? c.st[i] : 0), 0);
+    let rank = "-";
+    if (five) { for (const [p, r] of Object.entries(c.ap || {})) if (POS_ROLE[p] === role && APT[r] > APT[rank]) rank = r; }
+    else rank = (c.ap || {})[pos] || "-";
+    const fit = rmax[role] ? raw / rmax[role] : 0;
+    return { role, raw, rank, fit, score: fit * APT[rank] };
+  }
+  const linksFor = (data, mode, pool) => Object.entries(data.ms || {}).filter(([, m]) => m.u === (mode === 10 ? 2 : 1) && (!pool || m.req.filter(r => pool.has(r)).length >= m.rc));
+  function activeLinks(rel, ids) {
+    const have = new Set(ids.filter(Boolean));
+    const out = [];
+    for (const [id, m] of rel) if (m.req.filter(r => have.has(r)).length >= m.rc) out.push({ id, ev: m.ev, sk: m.sk, req: m.req });
+    return out;
+  }
+  function evalTeam(data, ids, slots, mode, kLink, rmax, rel) {
+    let total = 0; const rows = [];
+    slots.forEach((pos, i) => {
+      const id = ids[i]; const c = id && data.chars[id];
+      const f = c ? slotFit(c, pos, mode === 5, rmax) : { role: mode === 5 ? pos : POS_ROLE[pos], raw: 0, rank: "-", fit: 0, score: 0 };
+      total += f.score; rows.push({ pos, id: c ? id : null, ...f });
+    });
+    const links = activeLinks(rel, ids).map(l => ({ ...l, score: kLink * l.ev }));
+    total += links.reduce((a, l) => a + l.score, 0);
+    return { total, rows, links };
+  }
+
+  function team(data, opts) {
+    if (!data.ms) throw new Error("Load your bluelockdb file again to use the team builder (it needs match data the earlier load didn't keep).");
+    const mode = Number(opts.mode) === 10 ? 10 : 5;
+    const kLink = opts.kLink == null ? LINK_K : Math.max(0, num(opts.kLink));
+    const rmax = roleMax(data);
+    const pool = data.owned.chars.filter(id => data.chars[id] && data.chars[id].st);
+    const person = id => data.chars[id].n;
+    const rel = linksFor(data, mode, new Set(pool));
+    const relAll = linksFor(data, mode, null);
+    const forms = mode === 5 ? [{ name: "5v5", slots: FIVE }] : (opts.formation && opts.formation !== "best" ? FORMATIONS.filter(f => f.name === opts.formation) : FORMATIONS);
+    let best = null;
+    const keep = (form, ids) => { const r = evalTeam(data, ids, form.slots, mode, kLink, rmax, rel); if (!best || r.total > best.total + 1e-9) best = { ...r, formation: form.name, ids: ids.slice() }; return r.total; };
+
+    for (const form of forms) {
+      const n = form.slots.length;
+      const fit = new Map(pool.map(id => [id, form.slots.map(pos => slotFit(data.chars[id], pos, mode === 5, rmax).score)]));
+      if (mode === 5 && pool.length <= 40) {
+        // Every set of 5 different characters, each in its best arrangement.
+        const perms = [];
+        const permute = (arr, k) => { if (k === arr.length) { perms.push(arr.slice()); return; } for (let i = k; i < arr.length; i++) { [arr[k], arr[i]] = [arr[i], arr[k]]; permute(arr, k + 1); [arr[k], arr[i]] = [arr[i], arr[k]]; } };
+        permute([0, 1, 2, 3, 4], 0);
+        const pick = [];
+        const rec = start => {
+          if (pick.length === n) {
+            let bestArr = null, bestFit = -1;
+            for (const pm of perms) { let s = 0; for (let i = 0; i < n; i++) s += fit.get(pick[pm[i]])[i]; if (s > bestFit) { bestFit = s; bestArr = pm; } }
+            const ids = form.slots.map((_, i) => pick[bestArr[i]]);
+            const lk = activeLinks(rel, ids).reduce((a, l) => a + kLink * l.ev, 0);
+            if (!best || bestFit + lk > best.total + 1e-9) keep(form, ids);
+            return;
+          }
+          for (let i = start; i < pool.length; i++) {
+            if (pick.some(p => person(p) === person(pool[i]))) continue;
+            pick.push(pool[i]); rec(i + 1); pick.pop();
+          }
+        };
+        rec(0);
+        continue;
+      }
+      // Larger teams: start from a greedy line-up, then keep swapping players while the total rises.
+      let seed = 12345;
+      const rand = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+      for (let start = 0; start < 12; start++) {
+        const ids = new Array(n).fill(null); const used = new Set();
+        const order = form.slots.map((_, i) => i);
+        if (start) order.sort(() => rand() - 0.5);
+        for (const i of order) {
+          let pickId = null, ps = -1;
+          for (const id of pool) { if (used.has(person(id))) continue; const v = fit.get(id)[i] + (start ? rand() * 0.3 : 0); if (v > ps) { ps = v; pickId = id; } }
+          if (pickId) { ids[i] = pickId; used.add(person(pickId)); }
+        }
+        let cur = evalTeam(data, ids, form.slots, mode, kLink, rmax, rel).total;
+        for (let improved = true, rounds = 0; improved && rounds < 50; rounds++) {
+          improved = false;
+          for (let i = 0; i < n; i++) {
+            for (const id of pool) {
+              if (ids[i] === id) continue;
+              const j = ids.indexOf(id);
+              const trial = ids.slice();
+              if (j >= 0) { trial[j] = ids[i]; trial[i] = id; }
+              else { if (ids.some((x, k) => k !== i && x && person(x) === person(id))) continue; trial[i] = id; }
+              const v = evalTeam(data, trial, form.slots, mode, kLink, rmax, rel).total;
+              if (v > cur + 1e-9) { cur = v; ids.splice(0, n, ...trial); improved = true; }
+            }
+          }
+        }
+        keep(form, ids);
+      }
+    }
+    if (!best) best = { total: 0, rows: [], links: [], formation: forms[0] ? forms[0].name : "", ids: [] };
+    const saved = (data.teams && data.teams[mode] || []).map(t => {
+      if (mode === 5) return { name: t.name, ...evalTeam(data, t.ids.slice(0, 5), FIVE, 5, kLink, rmax, relAll), formation: "5v5" };
+      let b = null;
+      for (const f of FORMATIONS) { const r = evalTeam(data, t.ids.slice(0, 10), f.slots, 10, kLink, rmax, relAll); if (!b || r.total > b.total) b = { name: t.name, ...r, formation: f.name }; }
+      return b;
+    });
+    return { mode, ...best, saved, poolSize: pool.length };
+  }
+
   // Display text for one ability value.
   function describe(part) {
     const s = part.s >= 0 ? " " + STATS[part.s] : "";
@@ -370,7 +549,7 @@ const ENGINE = (() => {
     }
   }
 
-  return { VERSION: 2, STATS, SLOTS, KINDS, DEFAULT_K, FLOW_MODES, classify, abilities, needsOf, compact, growth, context, score, build, describe };
+  return { VERSION: 3, STATS, SLOTS, KINDS, DEFAULT_K, FLOW_MODES, APT, FIVE, FORMATIONS, POS_ROLE, LINK_K, classify, abilities, needsOf, compact, growth, context, score, build, describe, team };
 })();
 </script>
 
@@ -386,8 +565,8 @@ const ENGINE = (() => {
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 
   let data = load(KEY_DATA);
-  if (!data || data.v !== 1 || !data.chars) data = null;
-  const prefs = Object.assign({ mainId: "", scenario: SCENARIOS[0], friendLevel: 100, w: [1, 1, 1, 1, 1, 1], k: {} }, load(KEY_PREFS) || {});
+  if (!data || ![1, 2].includes(data.v) || !data.chars) data = null;
+  const prefs = Object.assign({ mainId: "", scenario: SCENARIOS[0], friendLevel: 100, w: [1, 1, 1, 1, 1, 1], k: {}, tab: "train", mode: 5, formation: "best", kLink: E.LINK_K }, load(KEY_PREFS) || {});
   const savePrefs = () => store(KEY_PREFS, prefs);
   const pts = x => (x * 10).toFixed(1);
   const cname = id => { const c = data.chars[id]; return c ? `${c.n} ${c.t}` : id; };
@@ -399,6 +578,7 @@ const ENGINE = (() => {
     let t = `Loaded: ${Object.keys(data.chars).length} characters and ${Object.keys(data.sups).length} support cards. You own ${o.chars.length} of the characters and ${o.sups.length} of the support cards.`;
     if (o.unknownChars) t += ` ${o.unknownChars} of your characters aren't in the file, so they're left out.`;
     if (data.scraped) t += ` File from ${data.scraped.slice(0, 10)}.`;
+    if (!data.ms) t += " Load the file again to use the online team builder.";
     $("status").textContent = t;
     $("forget").hidden = false;
   }
@@ -442,13 +622,60 @@ const ENGINE = (() => {
     $("result").innerHTML = h;
   }
 
+
+  // ---- Online team ----
+  const STAT_SHORT = ["Stamina", "Speed", "Physical", "Technical", "Intel", "Kick"];
+  const ROLE_STATS = { FW: [5], MF: [1, 3], DF: [2, 4] };
+  const stat = v => Math.round(v / 1e6);
+  function drawTeamControls() {
+    $("m5").setAttribute("aria-pressed", String(prefs.mode !== 10));
+    $("m10").setAttribute("aria-pressed", String(prefs.mode === 10));
+    $("formwrap").hidden = prefs.mode !== 10;
+    $("formation").innerHTML = [`<option value="best">Best formation</option>`, ...E.FORMATIONS.map(f => `<option value="${esc(f.name)}">${esc(f.name)}</option>`)].join("");
+    $("formation").value = prefs.formation;
+    $("klink").value = prefs.kLink;
+  }
+  let teamTimer = null;
+  function drawTeam() {
+    $("teamres").innerHTML = `<p class="muted">Working out the best line-up…</p>`;
+    clearTimeout(teamTimer);
+    teamTimer = setTimeout(() => {
+      let r;
+      try { r = E.team(data, { mode: prefs.mode, formation: prefs.formation, kLink: prefs.kLink }); }
+      catch (e) { $("teamres").innerHTML = `<p>${esc(e.message)}</p>`; return; }
+      const rowHtml = row => {
+        if (!row.id) return `<div class="pick"><div class="ph"><b><span class="pos">${esc(row.pos)}</span> empty</b></div></div>`;
+        const c = data.chars[row.id];
+        const stats = ROLE_STATS[row.role].map(i => `${STAT_SHORT[i]} ${stat(c.st[i])}`).join(" + ");
+        const meta = [`${row.role}: ${stats}`, `rating ${row.rank === "-" ? "none" : row.rank}`, c.stFix ? "stats estimated" : ""].filter(Boolean).join(" · ");
+        return `<div class="pick"><div class="ph"><b><span class="pos">${esc(row.pos)}</span> ${esc(cname(row.id))}</b><span class="pts">+${pts(row.score)}</span></div><div class="muted small">${esc(meta)}</div></div>`;
+      };
+      let h = `<p><span class="total">${pts(r.total)}</span> <span class="muted">points${r.mode === 10 ? " · " + esc(r.formation) : ""}</span></p>`;
+      h += `<p class="muted small">From your ${r.poolSize} characters in the file.</p>`;
+      h += `<h3>Line-up</h3>` + r.rows.map(rowHtml).join("");
+      const linkPts = r.links.reduce((a, l) => a + l.score, 0);
+      h += `<h3>Link skills on (${r.links.length}, +${pts(linkPts)})</h3>`;
+      h += r.links.length ? `<ul class="small">${r.links.map(l => `<li><b>${esc(l.sk.join(", "))}</b> <span class="muted">+${pts(l.score)} · ${esc(l.req.map(id => data.chars[id] ? data.chars[id].n : "a card not in your file").join(" + "))}</span></li>`).join("")}</ul>` : `<p class="muted small">None of your cards' ${r.mode}v${r.mode} link skills switch on in this line-up.</p>`;
+      if (r.saved.length) {
+        h += `<h3>Your saved teams</h3><ul>${r.saved.map(t => `<li>${esc(t.name)}${r.mode === 10 ? " (" + esc(t.formation) + ")" : ""}: ${pts(t.total)} points <span class="muted">· best is +${pts(Math.max(0, r.total - t.total))}</span></li>`).join("")}</ul>`;
+      }
+      $("teamres").innerHTML = h;
+    }, 30);
+  }
+  function drawTab() {
+    const team = prefs.tab === "team";
+    $("tab-train").setAttribute("aria-pressed", String(!team));
+    $("tab-team").setAttribute("aria-pressed", String(team));
+    const on = !!data;
+    $("train").hidden = $("squad").hidden = $("settings").hidden = !on || team;
+    $("team").hidden = !on || !team;
+    if (!on) return;
+    if (team) { drawTeamControls(); drawTeam(); } else { drawControls(); drawResult(); }
+  }
+
   function drawAll() {
     showStatus();
-    const on = !!data;
-    $("train").hidden = $("squad").hidden = $("settings").hidden = !on;
-    if (!on) return;
-    drawControls();
-    drawResult();
+    drawTab();
   }
 
   $("file").addEventListener("change", e => {
@@ -483,6 +710,12 @@ const ENGINE = (() => {
   $("flv").addEventListener("input", e => { const n = Math.round(Number(e.target.value)); if (n >= 1 && n <= 150) { prefs.friendLevel = n; savePrefs(); drawResult(); } });
   $("weights").addEventListener("input", e => { const i = e.target.dataset.w; if (i === undefined) return; const n = Number(e.target.value); if (Number.isFinite(n) && n >= 0) { prefs.w[i] = n; savePrefs(); drawResult(); } });
   $("kinds").addEventListener("input", e => { const k = e.target.dataset.k; if (!k) return; const n = Number(e.target.value); if (Number.isFinite(n) && n >= 0) { prefs.k[k] = n; savePrefs(); drawResult(); } });
+  $("tab-train").addEventListener("click", () => { prefs.tab = "train"; savePrefs(); drawTab(); });
+  $("tab-team").addEventListener("click", () => { prefs.tab = "team"; savePrefs(); drawTab(); });
+  $("m5").addEventListener("click", () => { prefs.mode = 5; savePrefs(); drawTeamControls(); drawTeam(); });
+  $("m10").addEventListener("click", () => { prefs.mode = 10; savePrefs(); drawTeamControls(); drawTeam(); });
+  $("formation").addEventListener("change", e => { prefs.formation = e.target.value; savePrefs(); drawTeam(); });
+  $("klink").addEventListener("input", e => { const n = Number(e.target.value); if (Number.isFinite(n) && n >= 0) { prefs.kLink = n; savePrefs(); drawTeam(); } });
   $("resetk").addEventListener("click", () => { prefs.k = {}; savePrefs(); drawKinds(); drawResult(); });
 
   drawAll();

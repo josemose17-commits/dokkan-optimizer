@@ -121,3 +121,65 @@ test("stat weights change the picks", () => {
   const r = E.build(d, { mainId: "1", scenario: "SAVE BLUELOCK EX", friendLevel: 100, w: [0, 5, 0, 0, 0, 0] });
   assert.ok(r.sups.some(s => s.id === "12"));
 });
+
+// Team builder: add match data to the made-up fixture.
+function teamFixture() {
+  const f = fixture();
+  const st = (sp, ph, te, kp, iq) => ({ stamina: 400e6, speed: sp, physical: ph, technical: te, kickPower: kp, intelligence: iq });
+  const set = (id, stats, apt, skills = []) => { const c = f.characters[id]; c.card.stats = stats; c.positionAptitude = apt; c.matchSkills = skills; };
+  const link = (id, useType, req, mag) => ({ id, useType, requireCount: req.length, requiredCards: req.map(r => ({ mCharaId: r })), skills: [{ name: `Link ${id}`, magnitudeScore: mag, invokeRate: 10000 }] });
+  set("1", st(300e6, 300e6, 300e6, 300e6, 300e6), [{ position: "CB", rank: "A" }]);
+  set("2", st(300e6, 600e6, 300e6, 300e6, 700e6), [{ position: "CB", rank: "S" }]);
+  set("3", st(800e6, 300e6, 600e6, 300e6, 300e6), [{ position: "OMF", rank: "A" }], [link(901, 1, [3, 6], 0.9)]);
+  set("4", st(300e6, 300e6, 300e6, 900e6, 300e6), [{ position: "CF", rank: "S" }]);
+  set("5", st(500e6, 500e6, 500e6, 500e6, 500e6), [{ position: "DMF", rank: "A" }], [link(902, 2, [5, 8], 0.9)]);
+  set("6", st(300e6, 300e6, 300e6, 300e6, 300e6), [{ position: "RSB", rank: "A" }]);
+  set("7", st(300e6, 650e6, 300e6, 300e6, 650e6), [{ position: "LSB", rank: "A" }]);
+  set("8", st(9e9, 9e9, 18e9, 9e9, 9e9), [{ position: "OMF", rank: "S" }]);
+  f.owned["blpwcdb-owned-cards"] = [1, 2, 3, 4, 5, 6, 7, 8];
+  f.owned["blpwcdb-5v5-saved-teams"] = [{ name: "Mine", data: [{ cardId: 1 }, { cardId: 6 }, null, { cardId: 7 }, { cardId: 5 }] }, null];
+  return f;
+}
+
+test("it keeps stats, position ratings and link skills, and rescales stats on the wrong scale", () => {
+  const d = E.compact(teamFixture());
+  assert.equal(d.chars["4"].ap.CF, "S");
+  assert.equal(d.ms["901"].u, 1);
+  assert.equal(d.ms["902"].u, 2);
+  assert.equal(d.chars["8"].stFix, 1);
+  assert.ok(d.chars["8"].st.reduce((a, b) => a + b, 0) < 5e9);
+  assert.equal(d.teams[5][0].name, "Mine");
+});
+
+test("5v5 uses 5 different characters and puts the best kicker up front", () => {
+  const d = E.compact(teamFixture());
+  const r = E.team(d, { mode: 5, kLink: 0 });
+  const ids = r.rows.map(x => x.id);
+  assert.equal(ids.filter(Boolean).length, 5);
+  assert.equal(new Set(ids.map(id => d.chars[id].n)).size, 5);
+  assert.equal(r.rows[1].pos, "FW");
+  assert.equal(r.rows[1].id, "4");
+  assert.equal(r.saved[0].name, "Mine");
+  assert.ok(r.total >= r.saved[0].total);
+});
+
+test("a strong enough link skill pulls its partner into the team", () => {
+  const d = E.compact(teamFixture());
+  const off = E.team(d, { mode: 5, kLink: 0 });
+  const on = E.team(d, { mode: 5, kLink: 5 });
+  assert.ok(!off.rows.some(x => x.id === "6") || off.links.length === 0);
+  assert.ok(on.rows.some(x => x.id === "6") && on.rows.some(x => x.id === "3"));
+  assert.equal(on.links[0].id, "901");
+});
+
+test("10v10 picks a formation, prefers rated positions and uses 10v10 links only", () => {
+  const d = E.compact(teamFixture());
+  const r = E.team(d, { mode: 10, formation: "4-3-3", kLink: 5 });
+  assert.equal(r.formation, "4-3-3");
+  assert.equal(r.rows.length, 10);
+  const cf = r.rows.find(x => x.pos === "CF");
+  assert.equal(cf.id, "4");
+  assert.ok(r.links.every(l => d.ms[l.id].u === 2));
+  const best = E.team(d, { mode: 10, formation: "best" });
+  assert.ok(E.FORMATIONS.some(f => f.name === best.formation));
+});
