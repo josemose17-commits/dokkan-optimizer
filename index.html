@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Blue Lock Turn Helper</title>
-<meta name="description" content="Unofficial turn-by-turn helper for Blue Lock Project: World Champion training runs.">
+<meta name="description" content="Unofficial turn-by-turn helper for Blue Lock Project: World Champion training runs: type in the gains each drill shows and it picks the drill or a Break.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Saira+Semi+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
@@ -12,67 +12,365 @@
 /* Phone-first: one column, large tap targets. */
 :root{
   --bg:#eef2f8;--panel:#ffffff;--soft:#f4f7fc;--ink:#121a2e;--muted:#55607c;--line:#d3dbea;
-  --acc:#1f5fe0;--onacc:#ffffff;--warnbg:#fff6e6;--warnline:#d98a00;
+  --acc:#1f5fe0;--onacc:#ffffff;--good:#13804a;--warnbg:#fff6e6;--warnline:#d98a00;
   --display:"Saira Semi Condensed","Arial Narrow",system-ui,sans-serif;
   --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){:root{
   --bg:#0b1020;--panel:#141b2e;--soft:#10172a;--ink:#e6ebf7;--muted:#9aa4c0;--line:#28314a;
-  --acc:#6b9bff;--onacc:#0b1020;--warnbg:#2a2213;--warnline:#e3a33a;color-scheme:dark}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body)}
-main{max-width:640px;margin:0 auto;padding:20px 16px calc(32px + env(safe-area-inset-bottom))}
-header{padding:8px 0 16px}
-h1{font:800 2rem/1.1 var(--display);margin:0 0 6px;letter-spacing:.01em}
+  --acc:#6b9bff;--onacc:#0b1020;--good:#4fd18b;--warnbg:#2a2213;--warnline:#e3a33a;color-scheme:dark}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);overflow-x:clip}
+main{max-width:640px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 14px calc(32px + env(safe-area-inset-bottom))}
+h1{font:800 1.75rem/1.1 var(--display);margin:4px 0 2px}
 h1 span{color:var(--acc)}
-h2{font:700 1.25rem/1.2 var(--display);margin:0 0 10px}
-p{margin:0 0 10px}
-.sub{color:var(--muted);margin:0}
-section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 14px}
+h2{font:700 1.2rem/1.2 var(--display);margin:0 0 10px}
+p{margin:0 0 8px}
+.sub{color:var(--muted);margin:0 0 12px;font-size:.95rem}
+section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px}
+label{font-weight:600}
+input,select,button{font:inherit;font-size:16px;color:inherit}
+input[type=number],input[type=text],select{background:var(--soft);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:6px 8px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--soft);padding:8px 14px;font-weight:600;cursor:pointer}
+button.main{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.turn{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:8px;align-items:center;margin-bottom:12px}
+.turn input{text-align:center}
+.chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:6px}
+.chips button{padding:6px 2px;font-size:.85rem;line-height:1.15}
+.chips button[aria-pressed=true]{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+#verdict{border:2px solid var(--acc)}
+#verdict .big{font:800 1.6rem/1.15 var(--display);margin:0 0 6px}
+#verdict .why{color:var(--muted);margin:0}
+.drill{border-top:1px solid var(--line);padding:10px 0}
+.drill:first-of-type{border-top:0;padding-top:0}
+.dh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.dh b{font-weight:700}
+.dh .tot{font:700 1.1rem var(--display);white-space:nowrap}
+.drill.best .dh .tot{color:var(--good)}
+.drill.best .dh b::after{content:" · best";color:var(--good);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px}
+.stats label{display:block;font-size:.8rem;font-weight:600;color:var(--muted)}
+.stats input{text-align:center;padding:6px 4px}
+.check{display:flex;gap:10px;align-items:center;min-height:44px}
+.check input{width:24px;height:24px;margin:0}
+ol.log{margin:0;padding-left:1.6em}
+ol.log li{margin:0 0 4px}
+.muted{color:var(--muted)}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.figs div{background:var(--soft);border-radius:10px;padding:8px}
+.figs b{display:block;font:800 1.35rem/1.1 var(--display)}
+.figs span{font-size:.85rem;color:var(--muted)}
+details summary{cursor:pointer;font-weight:700;min-height:32px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin:8px 0}
+.grid2 label{font-size:.85rem}
 .note{background:var(--warnbg);border-color:var(--warnline)}
-ol,ul{margin:0;padding-left:1.3em}
-li{margin:0 0 6px}
-li:last-child{margin:0}
-footer{color:var(--muted);font-size:.9rem;padding:6px 2px}
+ul{margin:0 0 8px;padding-left:1.3em}
+li{margin:0 0 4px}
+footer{color:var(--muted);font-size:.9rem;padding:4px 2px}
 </style>
 </head>
 <body>
 <main>
-  <header>
-    <h1>Blue Lock <span>Turn Helper</span></h1>
-    <p class="sub">An unofficial helper for Blue Lock Project: World Champion training runs.</p>
-  </header>
+  <h1>Blue Lock <span>Turn Helper</span></h1>
+  <p class="sub">For PWC training runs. Each turn, type the gains the game shows on each drill and it tells you what to pick.</p>
 
-  <section class="note" aria-labelledby="status">
-    <h2 id="status">Not ready yet</h2>
-    <p>This page doesn't give advice yet. To pick a practice each turn, it needs the training run's rules: how many turns there are, what each practice raises, stamina costs, fail rates, special training and the match schedule. Those numbers aren't published anywhere it can check yet, so they're being collected first.</p>
+  <section aria-labelledby="h-turn">
+    <h2 id="h-turn">This turn</h2>
+    <div class="turn">
+      <label for="turn">Turn</label><input id="turn" type="number" inputmode="numeric" min="1">
+      <label for="turns">of</label><input id="turns" type="number" inputmode="numeric" min="1" placeholder="total">
+    </div>
+    <div><label id="cond-l">Condition</label>
+      <div class="chips" id="cond" role="group" aria-labelledby="cond-l"></div>
+    </div>
   </section>
 
-  <section aria-labelledby="plan">
-    <h2 id="plan">What it will do</h2>
-    <ol>
-      <li><strong>Load your cards</strong> from your bluelockdb collection code, so you don't retype them.</li>
-      <li><strong>Each turn:</strong> you tap in the turn, your stamina and which cards sit on each practice. It tells you which practice to pick, or to rest or play the match, with a one-line reason.</li>
-      <li><strong>Before a run:</strong> target stats for your character and the turns to rest or save stamina.</li>
-      <li><strong>Later:</strong> log your runs so the advice can be checked against real results.</li>
-    </ol>
+  <section id="verdict" aria-live="polite">
+    <p class="big" id="v-big"></p>
+    <p class="why" id="v-why"></p>
   </section>
 
-  <section aria-labelledby="how">
-    <h2 id="how">How it decides</h2>
-    <p>No game values are in use yet. Each one will be listed here with where it comes from. Anything without a checkable source will be something you enter, marked as an estimate.</p>
+  <section aria-labelledby="h-drills">
+    <h2 id="h-drills">Gains shown on each drill</h2>
+    <div id="drills"></div>
+    <label class="check"><input type="checkbox" id="lecture"> A Special Lecture is on offer</label>
+    <div class="row">
+      <label class="check"><input type="checkbox" id="showall"> Show all 6 stats on every drill</label>
+      <button id="clear" type="button">Clear numbers</button>
+    </div>
   </section>
 
-  <footer>Fan-made. Not affiliated with Blue Lock or the game's makers.</footer>
+  <section aria-labelledby="h-did">
+    <h2 id="h-did">What you did</h2>
+    <label for="did">This turn I picked</label>
+    <select id="did"></select>
+    <div class="row" style="margin-top:10px">
+      <button class="main" id="save" type="button">Save turn, go to next</button>
+      <button id="undo" type="button">Undo last turn</button>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-run">
+    <h2 id="h-run">This run</h2>
+    <div class="figs">
+      <div><b id="f-total">0</b><span>stats from drills</span></div>
+      <div><b id="f-avg">–</b><span>average per drill</span></div>
+      <div><b id="f-left">–</b><span>turns left</span></div>
+    </div>
+    <ol class="log" id="log"></ol>
+    <p class="muted" id="log-empty">No turns saved yet.</p>
+    <button id="newrun" type="button">New run</button>
+  </section>
+
+  <section>
+    <details>
+      <summary>Settings</summary>
+      <p class="muted">Drill names: change them to match your game.</p>
+      <div class="grid2" id="names"></div>
+      <p class="muted" style="margin-top:10px">Condition effect on gains, in % (estimates: the game doesn't publish these).</p>
+      <div class="grid2" id="pcts"></div>
+      <div class="grid2">
+        <div><label for="lasts">A condition lasts about (turns)</label><input id="lasts" type="number" inputmode="numeric" min="1"></div>
+        <div><label for="steps">A Break raises condition by (steps)</label><input id="steps" type="number" inputmode="numeric" min="1" max="4"></div>
+      </div>
+    </details>
+  </section>
+
+  <section aria-labelledby="h-how">
+    <h2 id="h-how">How it decides</h2>
+    <ul>
+      <li><b>Goal:</b> the most total stats by the end of the run, every stat counted the same.</li>
+      <li><b>Special Lecture:</b> take it whenever it's offered. It gives large stat gains (Gamezebo beginner guide).</li>
+      <li><b>Drills:</b> it adds up the gains you typed for each drill and picks the biggest. The numbers come from your game, so they already include your cards and condition.</li>
+      <li><b>Break:</b> lower condition means smaller gains, and Break raises it (Gamezebo). It suggests a Break when the extra gains over the turns that follow beat the best drill now: <i>turns affected × your average drill × the condition difference</i>. It never suggests a Break on the last turn or at the top condition.</li>
+      <li><b>Stats and drills:</b> the six stats and which ones each drill raises come from the Boostroom PWC training guide (September 2026). The highlighted boxes are the stats that drill raises.</li>
+    </ul>
+    <p><b>Estimates, not from the game:</b> how much each condition changes gains, how long a condition lasts and how far a Break raises it. Change them under Settings if you know better. The number of turns in a run is yours to enter.</p>
+    <p class="muted">Not counted yet: matches, events, skills, FLOW points and support-card bonds.</p>
+    <p class="muted">Sources: <a href="https://www.gamezebo.com/walkthroughs/blue-lock-project-world-champion-guide/">Gamezebo: Blue Lock Project World Champion Guide for Beginners</a> · <a href="https://boostroom.com/blog/blue-lock-pwc-training-guide-best-formations-stats-and-support-cards">Boostroom: Blue Lock PWC training guide</a></p>
+  </section>
+
+  <footer>Fan-made. Not affiliated with Blue Lock or the game's makers. Your run is saved in this browser only.</footer>
 </main>
 
 <script id="engine">
 // Calculation code only: no DOM, storage or network, so tests/engine.test.mjs can load it.
 const ENGINE = (() => {
-  const VERSION = 1;
-  return { VERSION };
+  // The six stats and each drill's stats (main stat first): Boostroom PWC training guide, Sept 2026.
+  const STATS = ["Stamina", "Speed", "Physical", "Technical", "Intelligence", "Kick Power"];
+  const SHORT = ["Stamina", "Speed", "Physical", "Technical", "Intel", "Kick"];
+  const DRILLS = [
+    { name: "Strength Training", stats: [2, 0, 1] },
+    { name: "Shuttle Run", stats: [1, 0, 5] },
+    { name: "Dribble Training", stats: [3, 1, 2, 5] },
+    { name: "Shooting Training", stats: [5, 2, 3, 4] },
+    { name: "Image Training", stats: [4, 0, 3] },
+  ];
+  const CONDITIONS = ["Very low", "Low", "Normal", "Good", "Very good"];
+  // Estimates (the game doesn't publish them); the page lets the user change them.
+  const DEFAULTS = { condPct: [-20, -10, 0, 10, 20], lasts: 8, breakSteps: 1 };
+
+  const num = v => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : 0; };
+  const total = gains => (gains || []).reduce((s, v) => s + num(v), 0);
+  const mult = (pct, i) => 1 + (Number(pct[i]) || 0) / 100;
+
+  // Average total of the drills logged this run.
+  function typical(log) {
+    const t = (log || []).filter(e => e.kind === "drill" && e.total > 0).map(e => e.total);
+    return t.length ? t.reduce((a, b) => a + b, 0) / t.length : 0;
+  }
+
+  // s: { drills:[{gains:[6]}], condition, condPct, lasts, breakSteps, turn, totalTurns, typical, lecture }
+  function recommend(s) {
+    const totals = s.drills.map(d => total(d.gains));
+    const order = totals.map((t, i) => i).filter(i => totals[i] > 0).sort((a, b) => totals[b] - totals[a]);
+    const best = order.length ? order[0] : -1;
+    const second = order.length > 1 ? order[1] : -1;
+    const bestNow = best >= 0 ? totals[best] : 0;
+    const pct = s.condPct && s.condPct.length ? s.condPct : DEFAULTS.condPct;
+    const c = Math.max(0, Math.min(pct.length - 1, Math.round(Number(s.condition) || 0)));
+    const to = Math.min(pct.length - 1, c + (num(s.breakSteps) || DEFAULTS.breakSteps));
+    const lasts = num(s.lasts) || DEFAULTS.lasts;
+    const turn = num(s.turn) || 1;
+    const turnsAfter = num(s.totalTurns) ? Math.max(0, num(s.totalTurns) - turn) : lasts;
+    const affected = Math.min(lasts, turnsAfter);
+    const typ = num(s.typical) || bestNow;
+    const breakValue = to > c && affected > 0 ? affected * typ * (mult(pct, to) / mult(pct, c) - 1) : 0;
+    const out = { totals, best, second, bestNow, breakValue: Math.round(breakValue), affected, from: c, to, typical: Math.round(typ) };
+    if (s.lecture) return { ...out, action: "lecture" };
+    if (best < 0) return { ...out, action: "none" };
+    if (breakValue > bestNow) return { ...out, action: "break" };
+    const close = second >= 0 && totals[second] >= bestNow * 0.95;
+    return { ...out, action: "drill", close };
+  }
+
+  return { STATS, SHORT, DRILLS, CONDITIONS, DEFAULTS, total, typical, recommend };
 })();
+</script>
+
+<script>
+{
+  const E = ENGINE;
+  const KEY_RUN = "blueLockTurnHelper.v1.run";
+  const KEY_SET = "blueLockTurnHelper.v1.settings";
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const blankGains = () => E.DRILLS.map(() => E.STATS.map(() => ""));
+
+  const load = (k) => { try { return JSON.parse(localStorage.getItem(k)) || null; } catch { return null; } };
+  const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage off: keeps working this visit */ } };
+
+  const set = Object.assign({ names: E.DRILLS.map(d => d.name), condPct: E.DEFAULTS.condPct.slice(), lasts: E.DEFAULTS.lasts, breakSteps: E.DEFAULTS.breakSteps }, load(KEY_SET) || {});
+  const run = Object.assign({ turn: 1, totalTurns: "", condition: 2, lecture: false, showAll: false, gains: blankGains(), log: [] }, load(KEY_RUN) || {});
+  if (!Array.isArray(run.gains) || run.gains.length !== E.DRILLS.length) run.gains = blankGains();
+
+  const saveRun = () => store(KEY_RUN, run);
+  const saveSet = () => store(KEY_SET, set);
+  const name = i => set.names[i] || E.DRILLS[i].name;
+
+  function drawCond() {
+    $("cond").innerHTML = E.CONDITIONS.map((c, i) => `<button type="button" data-c="${i}" aria-pressed="${i === run.condition}">${c}</button>`).join("");
+  }
+
+  function drawDrills() {
+    $("drills").innerHTML = E.DRILLS.map((d, i) => {
+      const shown = run.showAll ? E.STATS.map((s, j) => j) : d.stats;
+      const boxes = shown.map(j => `<div><label for="g${i}_${j}">${E.SHORT[j]}</label><input id="g${i}_${j}" data-d="${i}" data-s="${j}" type="number" inputmode="numeric" min="0" value="${esc(run.gains[i][j] ?? "")}"${d.stats.includes(j) ? ' style="border-color:var(--acc)"' : ""}></div>`).join("");
+      return `<div class="drill" id="drill${i}"><div class="dh"><b>${esc(name(i))}</b><span class="tot" id="t${i}">+0</span></div><div class="stats">${boxes}</div></div>`;
+    }).join("");
+    $("lecture").checked = run.lecture;
+    $("showall").checked = run.showAll;
+  }
+
+  function current() {
+    return E.recommend({
+      drills: run.gains.map(g => ({ gains: g })), condition: run.condition, condPct: set.condPct,
+      lasts: set.lasts, breakSteps: set.breakSteps, turn: run.turn, totalTurns: run.totalTurns,
+      typical: E.typical(run.log), lecture: run.lecture,
+    });
+  }
+
+  function update() {
+    const r = current();
+    r.totals.forEach((t, i) => { $("t" + i).textContent = "+" + t; $("drill" + i).classList.toggle("best", i === r.best && r.action === "drill"); });
+    let big = "", why = "";
+    if (r.action === "lecture") { big = "Take the Special Lecture"; why = "Special Lectures give large stat gains, so take one whenever it's offered."; }
+    else if (r.action === "none") { big = "Type in the gains"; why = "Tap each drill in the game and type the numbers it shows for each stat."; }
+    else if (r.action === "break") {
+      big = "Take a Break";
+      why = `Raising condition from ${E.CONDITIONS[r.from]} to ${E.CONDITIONS[r.to]} should add about +${r.breakValue} over the next ${r.affected} turns, more than the best drill now (+${r.bestNow}).`;
+    } else {
+      big = `Pick ${name(r.best)}`;
+      why = `+${r.bestNow} total, the most this turn.`;
+      if (r.close) why += ` ${name(r.second)} is close (+${r.totals[r.second]}), so either is fine.`;
+      if (r.to > r.from && r.affected > 0) why += ` A Break would add about +${r.breakValue} later, so keep training.`;
+    }
+    $("v-big").textContent = big;
+    $("v-why").textContent = why;
+
+    const opts = [...E.DRILLS.map((d, i) => ["d" + i, name(i)]), ["break", "Break"], ["lecture", "Special Lecture"], ["other", "Something else (match, event)"]];
+    const pick = r.action === "drill" ? "d" + r.best : r.action === "break" ? "break" : r.action === "lecture" ? "lecture" : "";
+    const keep = $("did").dataset.user;
+    $("did").innerHTML = opts.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("");
+    $("did").value = keep || pick || "d0";
+    drawRun();
+  }
+
+  function drawRun() {
+    $("turn").value = run.turn;
+    $("turns").value = run.totalTurns;
+    const drills = run.log.filter(e => e.kind === "drill");
+    const sum = drills.reduce((s, e) => s + e.total, 0);
+    $("f-total").textContent = "+" + sum;
+    $("f-avg").textContent = drills.length ? "+" + Math.round(sum / drills.length) : "–";
+    $("f-left").textContent = Number(run.totalTurns) > 0 ? Math.max(0, run.totalTurns - run.turn + 1) : "–";
+    $("log").innerHTML = run.log.map(e => `<li value="${e.turn}">${esc(e.name)}${e.kind === "drill" ? ` <span class="muted">+${e.total}</span>` : ""}</li>`).join("");
+    $("log-empty").hidden = run.log.length > 0;
+  }
+
+  function drawSettings() {
+    $("names").innerHTML = E.DRILLS.map((d, i) => `<div><label for="n${i}">Drill ${i + 1}</label><input id="n${i}" data-n="${i}" type="text" value="${esc(name(i))}"></div>`).join("");
+    $("pcts").innerHTML = E.CONDITIONS.map((c, i) => `<div><label for="p${i}">${c}</label><input id="p${i}" data-p="${i}" type="number" inputmode="numeric" value="${esc(set.condPct[i])}"></div>`).join("");
+    $("lasts").value = set.lasts;
+    $("steps").value = set.breakSteps;
+  }
+
+  // Events
+  $("cond").addEventListener("click", e => {
+    const b = e.target.closest("button[data-c]"); if (!b) return;
+    run.condition = Number(b.dataset.c); saveRun(); drawCond(); update();
+  });
+  $("drills").addEventListener("input", e => {
+    const t = e.target; if (!t.dataset.d) return;
+    run.gains[t.dataset.d][t.dataset.s] = t.value; saveRun(); update();
+  });
+  $("lecture").addEventListener("change", e => { run.lecture = e.target.checked; saveRun(); update(); });
+  $("showall").addEventListener("change", e => { run.showAll = e.target.checked; saveRun(); drawDrills(); update(); });
+  $("clear").addEventListener("click", () => { run.gains = blankGains(); run.lecture = false; saveRun(); drawDrills(); update(); });
+  $("turn").addEventListener("input", e => { const n = Math.max(1, Math.round(Number(e.target.value) || 1)); run.turn = n; saveRun(); update(); });
+  $("turns").addEventListener("input", e => { const n = Math.round(Number(e.target.value)); run.totalTurns = n > 0 ? n : ""; saveRun(); update(); });
+  $("did").addEventListener("change", e => { e.target.dataset.user = e.target.value; });
+
+  $("save").addEventListener("click", () => {
+    const v = $("did").value;
+    const totals = run.gains.map(g => E.total(g));
+    let entry;
+    if (v.startsWith("d")) { const i = Number(v.slice(1)); entry = { kind: "drill", name: name(i), total: totals[i] }; }
+    else if (v === "break") entry = { kind: "break", name: "Break" };
+    else if (v === "lecture") entry = { kind: "lecture", name: "Special Lecture" };
+    else entry = { kind: "other", name: "Something else" };
+    entry.turn = run.turn;
+    entry.gains = run.gains;
+    entry.condition = run.condition;
+    entry.lecture = run.lecture;
+    run.log.push(entry);
+    if (entry.kind === "break") run.condition = Math.min(E.CONDITIONS.length - 1, run.condition + (Number(set.breakSteps) || 1));
+    run.turn += 1;
+    run.gains = blankGains();
+    run.lecture = false;
+    delete $("did").dataset.user;
+    saveRun(); drawCond(); drawDrills(); update();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  $("undo").addEventListener("click", () => {
+    const e = run.log.pop(); if (!e) return;
+    run.turn = e.turn; run.gains = e.gains || blankGains(); run.condition = e.condition ?? run.condition; run.lecture = !!e.lecture;
+    delete $("did").dataset.user;
+    saveRun(); drawCond(); drawDrills(); update();
+  });
+
+  let armed = null;
+  $("newrun").addEventListener("click", () => {
+    const b = $("newrun");
+    if (!armed) {
+      b.textContent = "Tap again to clear this run";
+      armed = setTimeout(() => { armed = null; b.textContent = "New run"; }, 4000);
+      return;
+    }
+    clearTimeout(armed); armed = null; b.textContent = "New run";
+    Object.assign(run, { turn: 1, condition: 2, lecture: false, gains: blankGains(), log: [] });
+    delete $("did").dataset.user;
+    saveRun(); drawCond(); drawDrills(); update();
+  });
+
+  $("names").addEventListener("input", e => {
+    const t = e.target; if (t.dataset.n === undefined) return;
+    set.names[t.dataset.n] = t.value.trim() || E.DRILLS[t.dataset.n].name; saveSet();
+    document.querySelector(`#drill${t.dataset.n} .dh b`).textContent = name(Number(t.dataset.n)); update();
+  });
+  $("pcts").addEventListener("input", e => {
+    const t = e.target; if (t.dataset.p === undefined) return;
+    set.condPct[t.dataset.p] = Number(t.value) || 0; saveSet(); update();
+  });
+  $("lasts").addEventListener("input", e => { set.lasts = Math.max(1, Math.round(Number(e.target.value) || 1)); saveSet(); update(); });
+  $("steps").addEventListener("input", e => { set.breakSteps = Math.max(1, Math.min(4, Math.round(Number(e.target.value) || 1))); saveSet(); update(); });
+
+  drawCond(); drawDrills(); drawSettings(); update();
+}
 </script>
 </body>
 </html>
