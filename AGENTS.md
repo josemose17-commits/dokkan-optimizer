@@ -5,4 +5,4 @@
 - Game values must come from a checkable source, listed in the page's "How it decides" section. Otherwise make it an input and say it's an estimate.
 - Storage keys start with `blueLockTurnHelper.`. Never delete or overwrite saved data without an explicit user action.
 - Before finishing, run `node --test` and a browser check: no console errors, the page renders, no horizontal scroll at 390px, and (once anything is saved) save, load and reload work. Report the actual results.
-- Work on a feature branch. Merging and deployment need the user's go-ahead.
+- Work on a feature branch, then open a pull request and merge it to main once its checks pass (the owner asked for auto-merge on 2026-12-12). Pushing to main directly still needs the owner's go-ahead.
