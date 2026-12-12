@@ -56,6 +56,9 @@ button{min-height:44px;border-radius:10px;border:1px solid var(--line);backgroun
 .tabs button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
 .seg{display:flex;gap:8px;margin:0 0 10px}
 .seg button{flex:1}
+.bars{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 8px;align-items:center;font-size:.9rem}
+.bar{height:12px;border-radius:6px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:6px}
 .pos{display:inline-block;min-width:3.2em;font:700 .85rem var(--display);color:var(--muted)}
 details summary{cursor:pointer;font-weight:700;min-height:32px}
 ul{margin:0 0 8px;padding-left:1.3em}
@@ -89,9 +92,23 @@ footer{color:var(--muted);font-size:.9rem;padding:4px 2px}
       <div style="grid-column:1/-1"><label for="scenario">Scenario</label><select id="scenario"></select></div>
       <div><label for="flv">Friend's card level</label><input id="flv" type="number" inputmode="numeric" min="1" max="150"></div>
     </div>
-    <h3>How much each stat matters</h3>
-    <p class="muted small">1 = normal. Your character's growth rates already favour the stats it grows fastest; raise a stat its position needs, or set 0 to ignore one.</p>
-    <div class="stats" id="weights"></div>
+    <h3>Goal</h3>
+    <div class="seg" role="group" aria-label="Goal">
+      <button type="button" id="g-total" aria-pressed="true">Most total stats</button>
+      <button type="button" id="g-position" aria-pressed="false">Team position</button>
+      <button type="button" id="g-custom" aria-pressed="false">Custom</button>
+    </div>
+    <div id="poswrap" hidden>
+      <label for="role">Position</label>
+      <select id="role"></select>
+      <p class="muted small" id="posnote" style="margin-top:6px"></p>
+    </div>
+    <div id="customwrap" hidden>
+      <p class="muted small">How much each stat matters: 1 = normal, 2 = twice as much. Keep stats above 0, or growth you'd get anyway is ignored.</p>
+      <div class="stats" id="weights"></div>
+    </div>
+    <h3>What it's chasing</h3>
+    <div id="chase"></div>
   </section>
 
   <section aria-labelledby="h-squad" id="squad" hidden>
@@ -127,7 +144,7 @@ footer{color:var(--muted);font-size:.9rem;padding:4px 2px}
     <ul>
       <li><b>Card data:</b> every ability and its value at each level comes from your bluelockdb files (cards and advisors), and so do your owned cards and their levels.</li>
       <li><b>Squad:</b> 4 support players, 1 friend, 1 advisor, 4 support cards and 1 Ex card, with no character used twice (the advisor included), as in bluelockdb's Training Squad. The friend can be any card in the file, at the level you set.</li>
-      <li><b>Stats:</b> your character's growth rate for each stat at its level (from the file) times how much you say that stat matters. Boosts to its best stat count in full, others in proportion.</li>
+      <li><b>Stats:</b> your character's growth rate for each stat at its level (from the file) times the goal. <i>Most total stats</i> counts every stat the same, so the fastest-growing stats lead. <i>Team position</i> doubles the stats of the role it plays (FW Kick Power, MF Speed + Technical, DF Physical + Intelligence, bluelockdb's Team Builder split), read from your Online team line-up or picked by you. <i>Custom</i> uses your own numbers. Boosts to the top stat count in full, others in proportion, as shown under What it's chasing.</li>
       <li><b>Abilities:</b> every one counts: Training, Drill and Constant boosts, growth rate up, Special Lecture Bonus, Training Bonus, Lecture and Special Training rates, Extra Bonus, Skill Level Up and drill Limit Breaks. FLOW points count only in the PLAN: FLOW scenarios, where FLOW powers the CHALLENGE bonuses (Boostroom guide).</li>
       <li><b>Special Events:</b> a support card whose event needs certain Training Players (such as Reo or Nagi) earns its FLOW points only when one of them is in the squad, so the builder tries squads that include them.</li>
       <li><b>Search:</b> it tries every set of 4 from your best 8 support cards with your top friend options and fills the support players best-first, then keeps the highest total.</li>
@@ -587,6 +604,23 @@ const ENGINE = (() => {
     return { mode, ...best, saved, poolSize: pool.length };
   }
 
+  // ---- Training goal: which stats to chase ----
+  const ROLE_LABEL = { FW: "FW: Kick Power", MF: "MF: Speed + Technical", DF: "DF: Physical + Intelligence" };
+  // "total": every stat counts the same (growth decides). "position": the role's stats count double, the rest stay at 1.
+  function goalWeights(goal, role, custom) {
+    if (goal === "custom") return (custom || []).length === 6 ? custom.map(v => Math.max(0, num(v))) : [1, 1, 1, 1, 1, 1];
+    const w = [1, 1, 1, 1, 1, 1];
+    if (goal === "position" && ROLE_STATS[role]) for (const i of ROLE_STATS[role]) w[i] = 2;
+    return w;
+  }
+  // Where a team plays this character (the same card, or else the same person).
+  function roleInTeam(data, result, mainId) {
+    const rows = (result && result.rows) || [];
+    const main = data.chars[mainId];
+    const row = rows.find(r => r.id === mainId) || rows.find(r => r.id && main && data.chars[r.id] && data.chars[r.id].n === main.n);
+    return row ? { pos: row.pos, role: row.role, id: row.id } : null;
+  }
+
   // Display text for one ability value.
   function describe(part) {
     const s = part.s >= 0 ? " " + STATS[part.s] : "";
@@ -601,7 +635,7 @@ const ENGINE = (() => {
     }
   }
 
-  return { VERSION: 3, STATS, SLOTS, KINDS, DEFAULT_K, FLOW_MODES, APT, FIVE, FORMATIONS, POS_ROLE, LINK_K, classify, abilities, needsOf, compact, compactAdvisors, merge, growth, context, score, build, describe, team };
+  return { VERSION: 3, STATS, SLOTS, KINDS, DEFAULT_K, FLOW_MODES, APT, FIVE, FORMATIONS, POS_ROLE, LINK_K, ROLE_STATS, ROLE_LABEL, goalWeights, roleInTeam, classify, abilities, needsOf, compact, compactAdvisors, merge, growth, context, score, build, describe, team };
 })();
 </script>
 
@@ -620,6 +654,8 @@ const ENGINE = (() => {
   if (!data || ![1, 2].includes(data.v) || !(data.chars || data.adv)) data = null;
   const ready = () => !!(data && data.chars);
   const prefs = Object.assign({ mainId: "", scenario: SCENARIOS[0], friendLevel: 100, w: [1, 1, 1, 1, 1, 1], k: {}, tab: "train", mode: 5, formation: "best", kLink: E.LINK_K }, load(KEY_PREFS) || {});
+  if (!prefs.goal) prefs.goal = prefs.w.some(v => Number(v) !== 1) ? "custom" : "total";
+  if (!prefs.role) prefs.role = "team5";
   const savePrefs = () => store(KEY_PREFS, prefs);
   const pts = x => (x * 10).toFixed(1);
   const cname = id => { const c = data.chars[id]; return c ? `${c.n} ${c.t}` : id; };
@@ -649,9 +685,41 @@ const ENGINE = (() => {
     $("flv").value = prefs.friendLevel;
     $("weights").innerHTML = E.STATS.map((s, i) => `<div><label for="w${i}">${s}</label><input id="w${i}" data-w="${i}" type="number" inputmode="decimal" min="0" max="5" step="0.5" value="${esc(prefs.w[i])}"></div>`).join("");
     drawKinds();
+    drawGoal();
   }
   function drawKinds() {
     $("kinds").innerHTML = Object.keys(E.KINDS).map(k => `<div><label for="k${k}">${esc(E.KINDS[k])}</label><input id="k${k}" data-k="${k}" type="number" inputmode="decimal" min="0" max="5" step="0.25" value="${esc(prefs.k[k] ?? E.DEFAULT_K[k])}"></div>`).join("");
+  }
+
+  // Team line-ups are slow to work out, so keep the last one per setting.
+  const teamCache = new Map();
+  function teamFor(mode) {
+    const key = [mode, mode === 10 ? prefs.formation : "", prefs.kLink, data.scraped, data.owned.chars.length].join("|");
+    if (!teamCache.has(key)) { try { teamCache.set(key, E.team(data, { mode, formation: prefs.formation, kLink: prefs.kLink })); } catch { teamCache.set(key, null); } }
+    return teamCache.get(key);
+  }
+  function goalNow() {
+    if (prefs.goal !== "position") return { w: E.goalWeights(prefs.goal, null, prefs.w), note: "" };
+    let role = prefs.role, note = "";
+    if (role === "team5" || role === "team10") {
+      const mode = role === "team10" ? 10 : 5;
+      if (!data.ms) return { w: E.goalWeights("total"), note: "Load your cards file again to read your Online team. Counting every stat the same for now." };
+      const at = E.roleInTeam(data, teamFor(mode), prefs.mainId);
+      if (!at) return { w: E.goalWeights("total"), note: `${cname(prefs.mainId)} isn't in your best ${mode}v${mode} line-up, so every stat counts the same. Pick a position to aim for one.` };
+      role = at.role;
+      note = `Your best ${mode}v${mode} line-up plays ${at.id === prefs.mainId ? "this card" : "your " + cname(at.id) + " card"} at ${at.pos} (${E.ROLE_LABEL[role]}), so those stats count double.`;
+    } else note = `${E.ROLE_LABEL[role]} count double; the other stats still count, so growth isn't wasted.`;
+    return { w: E.goalWeights("position", role), note };
+  }
+  function drawGoal() {
+    for (const g of ["total", "position", "custom"]) $("g-" + g).setAttribute("aria-pressed", String(prefs.goal === g));
+    $("poswrap").hidden = prefs.goal !== "position";
+    $("customwrap").hidden = prefs.goal !== "custom";
+    $("role").innerHTML = [["team5", "Where my 5v5 team plays them"], ["team10", "Where my 10v10 team plays them"], ...Object.entries(E.ROLE_LABEL)].map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("");
+    $("role").value = prefs.role;
+  }
+  function drawChase(rel) {
+    $("chase").innerHTML = `<div class="bars">${E.STATS.map((s, i) => { const v = Math.round(rel[i] * 100); return `<span>${s}</span><span class="bar"><i style="width:${v}%"></i></span><b>${v}</b>`; }).join("")}</div><p class="muted small" style="margin-top:6px">100 = the stat it chases most: growth rate × goal. A card boosting a stat at 50 counts half as much.</p>`;
   }
 
   const reasons = parts => parts.slice(0, 3).map(p => `<li>${esc(E.describe(p))}</li>`).join("");
@@ -662,8 +730,11 @@ const ENGINE = (() => {
 
   function drawResult() {
     let r;
-    try { r = E.build(data, { mainId: prefs.mainId, scenario: prefs.scenario, friendLevel: prefs.friendLevel, w: prefs.w, k: prefs.k }); }
+    const goal = goalNow();
+    $("posnote").textContent = goal.note;
+    try { r = E.build(data, { mainId: prefs.mainId, scenario: prefs.scenario, friendLevel: prefs.friendLevel, w: goal.w, k: prefs.k }); }
     catch (e) { $("result").innerHTML = `<p>${esc(e.message)}</p>`; return; }
+    drawChase(r.ctx.rel);
     const g = r.ctx.g.map((x, i) => `${E.STATS[i]} ${x.toFixed(2)}×`).join(", ");
     let h = `<p><span class="total">${pts(r.total)}</span> <span class="muted">points</span></p>`;
     h += `<p class="muted small">${esc(cname(prefs.mainId))} at Lv ${r.ctx.level} grows ${esc(g)}.</p>`;
@@ -744,6 +815,7 @@ const ENGINE = (() => {
         next = E.merge(next, JSON.parse(text));
       }
       data = next;
+      teamCache.clear();
       const ok = store(KEY_DATA, data);
       drawAll();
       if (!ok) $("status").textContent += " This browser wouldn't save it, so you'll need to load the file again next time.";
@@ -765,6 +837,8 @@ const ENGINE = (() => {
   $("flv").addEventListener("input", e => { const n = Math.round(Number(e.target.value)); if (n >= 1 && n <= 150) { prefs.friendLevel = n; savePrefs(); drawResult(); } });
   $("weights").addEventListener("input", e => { const i = e.target.dataset.w; if (i === undefined) return; const n = Number(e.target.value); if (Number.isFinite(n) && n >= 0) { prefs.w[i] = n; savePrefs(); drawResult(); } });
   $("kinds").addEventListener("input", e => { const k = e.target.dataset.k; if (!k) return; const n = Number(e.target.value); if (Number.isFinite(n) && n >= 0) { prefs.k[k] = n; savePrefs(); drawResult(); } });
+  for (const g of ["total", "position", "custom"]) $("g-" + g).addEventListener("click", () => { prefs.goal = g; savePrefs(); drawGoal(); drawResult(); });
+  $("role").addEventListener("change", e => { prefs.role = e.target.value; savePrefs(); drawResult(); });
   $("tab-train").addEventListener("click", () => { prefs.tab = "train"; savePrefs(); drawTab(); });
   $("tab-team").addEventListener("click", () => { prefs.tab = "team"; savePrefs(); drawTab(); });
   $("m5").addEventListener("click", () => { prefs.mode = 5; savePrefs(); drawTeamControls(); drawTeam(); });
