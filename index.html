@@ -139,7 +139,7 @@ footer{color:var(--muted);font-size:.9rem;padding:4px 2px}
       <div><label for="kskill">How much each card's own skills count</label><input id="kskill" type="number" inputmode="decimal" min="0" max="3" step="0.05"></div>
       <div><label for="klink">How much each link skill counts</label><input id="klink" type="number" inputmode="decimal" min="0" max="3" step="0.05"></div>
     </div>
-    <p class="muted small" style="margin-top:8px">The best card for a position at its level is 10 points, ×1.2 with an S rating. Skills add their strength × trigger chance × the weights above (0.1 and 0.2 are estimates). Raise them if skills win your matches.</p>
+    <p class="muted small" style="margin-top:8px">The best card for a position at its level is 10 points, ×1.2 with an S rating. Skills add their strength × trigger chance × the weights above (0.05 and 0.1 are estimates, kept low because stats work in every play and skills only trigger now and then). Raise them if skills win your matches.</p>
     <details style="margin:8px 0">
       <summary>What each position counts</summary>
       <p class="muted small">How much each stat counts for a player in that role, at the card's level. The defaults follow bluelockdb's match mechanics (see How it decides); the exact mix is an estimate.</p>
@@ -491,7 +491,8 @@ const ENGINE = (() => {
   for (let fw = 1; fw <= 3; fw++) for (let df = 1; df <= 3; df++) { const mf = 5 - fw - df; if (mf >= 0) SHAPES5.push({ name: `${df}-${mf}-${fw}`, n: [fw, mf, df] }); }
   const FORMATIONS = [{"name": "4-3-3", "slots": ["CF", "LWG", "RWG", "OMF", "OMF", "DMF", "CB", "CB", "LSB", "RSB"]}, {"name": "4-2-4", "slots": ["CF", "CF", "LWG", "RWG", "OMF", "OMF", "CB", "CB", "LSB", "RSB"]}, {"name": "4-4-2", "slots": ["CF", "CF", "DMF", "DMF", "LMF", "RMF", "CB", "CB", "LSB", "RSB"]}, {"name": "3-1-4-2", "slots": ["CF", "CF", "OMF", "OMF", "DMF", "LMF", "RMF", "CB", "CB", "CB"]}, {"name": "3-4-3", "slots": ["CF", "LWG", "RWG", "DMF", "DMF", "LMF", "RMF", "CB", "CB", "CB"]}];
   // How much one skill counts against a player at full strength in a slot (estimates; adjustable on the page).
-  const LINK_K = 0.2, SKILL_K = 0.1;
+  // Kept low: stats work in every play, while skills trigger by chance a few times a match.
+  const LINK_K = 0.1, SKILL_K = 0.05;
   const skillValue = sk => (sk || []).reduce((a, x) => a + num(x.magnitudeScore) * Math.min(1, num(x.invokeRate) / 10000), 0);
   // A skill's real trigger chance is its base chance × 0.5–1.1, set by the player's Intelligence against the team's
   // average (bluelockdb; the middle when everyone is equal). The exact curve isn't published: this estimate uses
@@ -834,6 +835,8 @@ const ENGINE = (() => {
   if (!data || ![1, 2, 3].includes(data.v) || !(data.chars || data.adv)) data = null;
   const ready = () => !!(data && data.chars);
   const prefs = Object.assign({ mainId: "", scenario: SCENARIOS[0], friendLevel: 100, w: [1, 1, 1, 1, 1, 1], k: {}, tab: "train", mode: 5, formation: "best", form5: "best", kLink: E.LINK_K, kSkill: E.SKILL_K, roleW: {}, rwPick: "FW", lock: { 5: [], 10: [] }, out: { 5: [], 10: [] } }, load(KEY_PREFS) || {});
+  // The skill weights' defaults were lowered (0.1/0.2 to 0.05/0.1): move values still at the old defaults, keep your own.
+  if (!prefs.kv) { if (prefs.kSkill === 0.1) prefs.kSkill = E.SKILL_K; if (prefs.kLink === 0.2) prefs.kLink = E.LINK_K; prefs.kv = 2; }
   for (const k of ["lock", "out"]) for (const m of [5, 10]) if (!Array.isArray(prefs[k][m])) prefs[k][m] = [];
   if (!prefs.goal) prefs.goal = prefs.w.some(v => Number(v) !== 1) ? "custom" : "total";
   if (!prefs.role) prefs.role = "team5";
