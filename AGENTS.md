@@ -1,6 +1,6 @@
 # Project rules
 
-- The product is the single file `index.html`: an unofficial Blue Lock Project: World Champion training helper. There is no build step and no dependencies. External resources come only from approved CDNs with pinned versions (today only Google Fonts). There is no outside data source yet; add one only with the owner's approval, and the page must keep working without it.
+- The product is the single file `index.html`: an unofficial Blue Lock Project: World Champion training builder and team builder. There is no build step and no dependencies. External resources come only from approved CDNs with pinned versions (today only Google Fonts). There is no outside data source yet; add one only with the owner's approval, and the page must keep working without it.
 - Keep the calculation code in `<script id="engine">` pure (no DOM, storage or network), so `tests/engine.test.mjs` can load it. Page code goes in a second script.
 - Game values must come from a checkable source, listed in the page's "How it decides" section. Otherwise make it an input and say it's an estimate.
 - Storage keys start with `blueLockTurnHelper.`. Never delete or overwrite saved data without an explicit user action.
