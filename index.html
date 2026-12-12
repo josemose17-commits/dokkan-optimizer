@@ -75,8 +75,9 @@ footer{color:var(--muted);font-size:.9rem;padding:4px 2px}
   <section aria-labelledby="h-data">
     <h2 id="h-data">Your cards</h2>
     <p id="status" class="small">Load your bluelockdb file to start.</p>
-    <label for="file">bluelockdb file (.json)</label>
-    <input id="file" type="file" accept=".json,application/json">
+    <label for="file">bluelockdb files (.json)</label>
+    <input id="file" type="file" accept=".json,application/json" multiple>
+    <p class="muted small" style="margin-top:6px">Your cards file, and your advisors file if you have one. Pick both at once or one at a time.</p>
     <p class="muted small" style="margin-top:8px">The file is read on this device and saved in this browser only. Nothing is uploaded.</p>
     <button id="forget" type="button" hidden>Remove my cards from this browser</button>
   </section>
@@ -124,8 +125,8 @@ footer{color:var(--muted);font-size:.9rem;padding:4px 2px}
   <section aria-labelledby="h-how">
     <h2 id="h-how">How it decides</h2>
     <ul>
-      <li><b>Card data:</b> every ability and its value at each level comes from your bluelockdb file. Your owned cards and their levels come from the same file.</li>
-      <li><b>Squad:</b> 4 support players, 1 friend, 4 support cards and 1 Ex card, with no character used twice, as in bluelockdb's Training Squad. The friend can be any card in the file, at the level you set.</li>
+      <li><b>Card data:</b> every ability and its value at each level comes from your bluelockdb files (cards and advisors), and so do your owned cards and their levels.</li>
+      <li><b>Squad:</b> 4 support players, 1 friend, 1 advisor, 4 support cards and 1 Ex card, with no character used twice (the advisor included), as in bluelockdb's Training Squad. The friend can be any card in the file, at the level you set.</li>
       <li><b>Stats:</b> your character's growth rate for each stat at its level (from the file) times how much you say that stat matters. Boosts to its best stat count in full, others in proportion.</li>
       <li><b>Abilities:</b> every one counts: Training, Drill and Constant boosts, growth rate up, Special Lecture Bonus, Training Bonus, Lecture and Special Training rates, Extra Bonus, Skill Level Up and drill Limit Breaks. FLOW points count only in the PLAN: FLOW scenarios, where FLOW powers the CHALLENGE bonuses (Boostroom guide).</li>
       <li><b>Special Events:</b> a support card whose event needs certain Training Players (such as Reo or Nagi) earns its FLOW points only when one of them is in the squad, so the builder tries squads that include them.</li>
@@ -139,7 +140,7 @@ footer{color:var(--muted);font-size:.9rem;padding:4px 2px}
       <li><b>Search:</b> 5v5 checks every line-up of 5 different characters you own. 10v10 starts from a greedy line-up and keeps swapping players while the total rises, from 12 starts per formation.</li>
       <li><b>Stats:</b> each card's stats come from your file; your card levels aren't applied. A few cards in the file have stats on a much larger scale than the rest; those keep their stat shape at a typical total and are marked "estimated".</li>
     </ul>
-    <p><b>Estimates:</b> how much each kind of ability counts against the others (under the settings above), the friend's level, and level 50 for any card whose level isn't in your file. PLAN: FLOW and Challenge W uses the PLAN: FLOW and Challenge scenario bonuses, since the file lists only that one. Advisors aren't scored: the file has no advisor data.</p>
+    <p><b>Estimates:</b> how much each kind of ability counts against the others (under the settings above), the friend's level, and level 50 for any card whose level isn't in your file. PLAN: FLOW and Challenge W uses the PLAN: FLOW and Challenge scenario bonuses, since the file lists only that one. Advisors are scored from your advisors file, if you load it.</p>
     <p class="muted small">Sources: your bluelockdb export (bluelockdb.com) · <a href="https://boostroom.com/blog/blue-lock-pwc-training-guide-best-formations-stats-and-support-cards">Boostroom: Blue Lock PWC training guide</a> · <a href="https://www.gamezebo.com/walkthroughs/blue-lock-project-world-champion-guide/">Gamezebo: beginner guide</a></p>
   </section>
 
@@ -237,14 +238,9 @@ const ENGINE = (() => {
     const o = raw.owned || {};
     const levels = {};
     for (const [id, v] of Object.entries(o["blpwcdb-card-levels"] || {})) levels[id] = num(Array.isArray(v) ? v[0] : v);
-    const norm = {};
-    const bump = (k, v) => { if (v > (norm[k] || 0)) norm[k] = v; };
-    const sets = [...Object.values(chars), ...Object.values(sups), ...Object.values(chars).flatMap(c => Object.values(c.sc))];
-    for (const c of sets) for (const [k, , vals] of c.ab) bump(k, Math.max(...vals));
-    for (const c of Object.values(sups)) if (c.need) bump("FS", c.need.pts);
     const tm = compactTeam(raw, chars);
-    return {
-      v: 2, scraped: String(raw.scraped || ""), chars, sups, norm, ms: tm.ms, teams: tm.teams,
+    const out = {
+      v: 2, scraped: String(raw.scraped || ""), chars, sups, norm: null, ms: tm.ms, teams: tm.teams,
       owned: {
         chars: (o["blpwcdb-owned-cards"] || []).map(String).filter(id => chars[id]),
         sups: (o["blpwcdb-owned-support-cards"] || []).map(String).filter(id => sups[id]),
@@ -252,6 +248,54 @@ const ENGINE = (() => {
       },
       levels,
     };
+    out.norm = normOf(out);
+    return out;
+  }
+
+  // The best value of each kind across every card, used to size each ability.
+  function normOf(d) {
+    const norm = {};
+    const bump = (k, v) => { if (v > (norm[k] || 0)) norm[k] = v; };
+    const sets = [...Object.values(d.chars || {}), ...Object.values(d.sups || {}), ...Object.values(d.chars || {}).flatMap(c => Object.values(c.sc || {})), ...Object.values(d.adv || {})];
+    for (const c of sets) for (const [k, , vals] of c.ab) bump(k, Math.max(...vals));
+    for (const c of Object.values(d.sups || {})) if (c.need) bump("FS", c.need.pts);
+    return norm;
+  }
+
+  // Advisors come in their own bluelockdb export: values per level from firstLevel.
+  function compactAdvisors(raw) {
+    if (!raw || typeof raw !== "object" || !raw.advisors) throw new Error("This doesn't look like a bluelockdb advisors export.");
+    const adv = {};
+    for (const [id, a] of Object.entries(raw.advisors)) {
+      const info = a.advisor || {};
+      const max = num(a.maxLevel) || 150;
+      const byLevel = {};
+      for (let L = 1; L <= max; L++) byLevel[L] = [];
+      for (const [name, x] of Object.entries((a.abilitiesByLevel && a.abilitiesByLevel.abilities) || {})) {
+        const first = num(x.firstLevel) || 1;
+        (x.values || []).forEach((v, i) => { if (byLevel[first + i]) byLevel[first + i].push({ name, value: v }); });
+      }
+      adv[id] = { n: info.name || id, t: info.nickname || "", el: a.elementName || "", max, ...abilities(byLevel) };
+    }
+    const o = raw.owned || {};
+    const levels = {};
+    for (const [lid, v] of Object.entries(o["blpwcdb-card-levels"] || {})) levels[lid] = num(Array.isArray(v) ? v[0] : v);
+    return { adv, owned: (o["blpwcdb-owned-advisors"] || []).map(String).filter(x => adv[x]), levels };
+  }
+
+  // Add one export (cards or advisors) to what's already loaded; the other part is kept.
+  function merge(existing, raw) {
+    let d;
+    if (raw && raw.characters) {
+      d = compact(raw);
+      if (existing && existing.adv) { d.adv = existing.adv; d.owned.adv = (existing.owned && existing.owned.adv) || []; d.levels = Object.assign({}, existing.levels, d.levels); }
+    } else if (raw && raw.advisors) {
+      const a = compactAdvisors(raw);
+      d = existing ? { ...existing, owned: { ...(existing.owned || {}) } } : { v: 2, owned: {}, levels: {} };
+      d.adv = a.adv; d.owned.adv = a.owned; d.levels = Object.assign({}, d.levels, a.levels);
+    } else throw new Error("This doesn't look like a bluelockdb cards or advisors export.");
+    d.norm = normOf(d);
+    return d;
   }
 
   function at(card, level) {
@@ -336,6 +380,10 @@ const ENGINE = (() => {
     const normal = supsAll.filter(s => !data.sups[s.id].x).sort((a, b) => b.score - a.score);
     const extras = supsAll.filter(s => data.sups[s.id].x).sort((a, b) => b.score - a.score);
     const extra = extras[0] || null;
+    const advs = ((data.owned && data.owned.adv) || []).filter(id => data.adv && data.adv[id])
+      .map(id => { const a = data.adv[id]; const L = Math.min(levelOf(data, id, assumed), a.max); const sc = score(a, L, ctx, false); return { id, person: a.n, level: L, score: sc.total, parts: sc.parts, guessed: !data.levels[id] }; })
+      .sort((a, b) => b.score - a.score);
+    const pickAdvisor = persons => advs.find(a => !persons.has(a.person)) || null;
 
     const pickPlayers = (exclude, force) => {
       const used = new Set(exclude); const out = [];
@@ -360,15 +408,18 @@ const ENGINE = (() => {
         const ex = [mainPerson, ...(f ? [f.person] : [])];
         const tries = [pickPlayers(ex, null)];
         for (const name of wanted) { const c = owned.find(p => p.person === name); if (c) tries.push(pickPlayers(ex, c)); }
+        // An advisor can't be the same person as a player, so also try leaving the top advisors' people out.
+        for (const a of advs.slice(0, 2)) if (a.person !== mainPerson && !(f && f.person === a.person)) tries.push(pickPlayers([...ex, a.person], null));
         for (const players of tries) {
           const persons = new Set([mainPerson, ...players.map(p => p.person), ...(f ? [f.person] : [])]);
           const syn = synergy(sups, persons);
-          const total = players.reduce((a, p) => a + p.score, 0) + (f ? f.score : 0) + sups.reduce((a, s) => a + s.score, 0) + (extra ? extra.score : 0) + syn.reduce((a, s) => a + s.score, 0);
-          if (!best || total > best.total + 1e-9) best = { total, players, friend: f, sups, extra, synergy: syn };
+          const advisor = pickAdvisor(persons);
+          const total = players.reduce((a, p) => a + p.score, 0) + (f ? f.score : 0) + sups.reduce((a, s) => a + s.score, 0) + (extra ? extra.score : 0) + (advisor ? advisor.score : 0) + syn.reduce((a, s) => a + s.score, 0);
+          if (!best || total > best.total + 1e-9) best = { total, players, friend: f, sups, extra, advisor, synergy: syn };
         }
       }
     }
-    if (!best) best = { total: 0, players: [], friend: null, sups: [], extra: null, synergy: [] };
+    if (!best) best = { total: 0, players: [], friend: null, sups: [], extra: null, advisor: null, synergy: [] };
 
     // Cards you don't own that would raise the total most (at the level a new copy starts).
     const ownedSet = new Set([...data.owned.sups, ...data.owned.chars]);
@@ -385,7 +436,8 @@ const ENGINE = (() => {
         return { ...c, gain: c.score - base };
       }).filter(c => c.gain > 0).sort((a, b) => b.gain - a.gain).slice(0, 3);
 
-    return { ...best, ctx: { level: ctx.level, g: ctx.g, share: ctx.share, rel: ctx.rel, mode: ctx.mode, flow: ctx.flow }, upgrades: { sups: supUps, chars: charUps } };
+    const advUps = data.adv ? Object.keys(data.adv).filter(id => !((data.owned && data.owned.adv) || []).includes(id)).map(id => { const a = data.adv[id]; const sc = score(a, Math.min(assumed, a.max), ctx, false); return { id, score: sc.total, gain: sc.total - (best.advisor ? best.advisor.score : 0) }; }).filter(a => a.gain > 0).sort((a, b) => b.gain - a.gain).slice(0, 2) : [];
+    return { ...best, hasAdvisors: !!data.adv, ctx: { level: ctx.level, g: ctx.g, share: ctx.share, rel: ctx.rel, mode: ctx.mode, flow: ctx.flow }, upgrades: { sups: supUps, chars: charUps, advs: advUps } };
   }
 
 
@@ -549,7 +601,7 @@ const ENGINE = (() => {
     }
   }
 
-  return { VERSION: 3, STATS, SLOTS, KINDS, DEFAULT_K, FLOW_MODES, APT, FIVE, FORMATIONS, POS_ROLE, LINK_K, classify, abilities, needsOf, compact, growth, context, score, build, describe, team };
+  return { VERSION: 3, STATS, SLOTS, KINDS, DEFAULT_K, FLOW_MODES, APT, FIVE, FORMATIONS, POS_ROLE, LINK_K, classify, abilities, needsOf, compact, compactAdvisors, merge, growth, context, score, build, describe, team };
 })();
 </script>
 
@@ -565,7 +617,8 @@ const ENGINE = (() => {
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 
   let data = load(KEY_DATA);
-  if (!data || ![1, 2].includes(data.v) || !data.chars) data = null;
+  if (!data || ![1, 2].includes(data.v) || !(data.chars || data.adv)) data = null;
+  const ready = () => !!(data && data.chars);
   const prefs = Object.assign({ mainId: "", scenario: SCENARIOS[0], friendLevel: 100, w: [1, 1, 1, 1, 1, 1], k: {}, tab: "train", mode: 5, formation: "best", kLink: E.LINK_K }, load(KEY_PREFS) || {});
   const savePrefs = () => store(KEY_PREFS, prefs);
   const pts = x => (x * 10).toFixed(1);
@@ -574,12 +627,15 @@ const ENGINE = (() => {
 
   function showStatus() {
     if (!data) { $("status").textContent = "Load your bluelockdb file to start."; $("forget").hidden = true; return; }
+    $("forget").hidden = false;
+    const advText = data.adv ? ` Advisors: ${Object.keys(data.adv).length} in the file, you own ${(data.owned.adv || []).length}.` : " Load your advisors file too to score advisors.";
+    if (!data.chars) { $("status").textContent = "Advisors loaded. Now load your cards file." + advText; return; }
     const o = data.owned;
     let t = `Loaded: ${Object.keys(data.chars).length} characters and ${Object.keys(data.sups).length} support cards. You own ${o.chars.length} of the characters and ${o.sups.length} of the support cards.`;
     if (o.unknownChars) t += ` ${o.unknownChars} of your characters aren't in the file, so they're left out.`;
     if (data.scraped) t += ` File from ${data.scraped.slice(0, 10)}.`;
     if (!data.ms) t += " Load the file again to use the online team builder.";
-    $("status").textContent = t;
+    $("status").textContent = t + advText;
     $("forget").hidden = false;
   }
 
@@ -615,9 +671,9 @@ const ENGINE = (() => {
     h += `<h3>Friend to borrow</h3>` + (r.friend ? pick(cname(r.friend.id), r.friend, data.owned.chars.includes(r.friend.id) ? "you own it too; a friend's higher level is better" : "ask a friend for this card") : `<p class="muted">No friend card found.</p>`);
     h += `<h3>Support cards</h3>` + (r.sups.length ? r.sups.map(s => pick(sname(s.id), s)).join("") : `<p class="muted">You don't own any support cards in this file.</p>`);
     h += `<h3>Ex card</h3>` + (r.extra ? pick(sname(r.extra.id), r.extra) : `<p class="muted">You don't own an Ex card in this file.</p>`);
-    h += `<h3>Advisor</h3><p class="muted small">Not scored: your file has no advisor data. Use your highest-level advisor.</p>`;
+    h += `<h3>Advisor</h3>` + (r.advisor ? pick(`${data.adv[r.advisor.id].n} ${data.adv[r.advisor.id].t}`, r.advisor) : r.hasAdvisors ? `<p class="muted small">None of your advisors can join (each is already in the squad as a player).</p>` : `<p class="muted small">Not scored yet: load your bluelockdb advisors file above.</p>`);
     if (r.synergy.length) h += `<h3>Special Events this squad triggers</h3><ul>${r.synergy.map(s => `<li><b>${esc(sname(s.id))}</b>: ${esc(s.names.join(" or "))} is in the squad, so its event gives ${s.pts.toLocaleString("en-US")} FLOW points (+${pts(s.score)}).</li>`).join("")}</ul>`;
-    const ups = [...r.upgrades.sups.map(s => [sname(s.id), s.gain]), ...r.upgrades.chars.map(c => [cname(c.id), c.gain])].sort((a, b) => b[1] - a[1]);
+    const ups = [...r.upgrades.sups.map(s => [sname(s.id), s.gain]), ...r.upgrades.chars.map(c => [cname(c.id), c.gain]), ...(r.upgrades.advs || []).map(a => [`${data.adv[a.id].n} ${data.adv[a.id].t} (advisor)`, a.gain])].sort((a, b) => b[1] - a[1]);
     h += `<h3>Worth getting</h3>` + (ups.length ? `<ul>${ups.map(([n, gain]) => `<li>${esc(n)} <span class="muted">+${pts(gain)} at Lv 50</span></li>`).join("")}</ul>` : `<p class="muted small">No card you're missing would beat this squad at Lv 50.</p>`);
     $("result").innerHTML = h;
   }
@@ -666,7 +722,7 @@ const ENGINE = (() => {
     const team = prefs.tab === "team";
     $("tab-train").setAttribute("aria-pressed", String(!team));
     $("tab-team").setAttribute("aria-pressed", String(team));
-    const on = !!data;
+    const on = ready();
     $("train").hidden = $("squad").hidden = $("settings").hidden = !on || team;
     $("team").hidden = !on || !team;
     if (!on) return;
@@ -678,22 +734,21 @@ const ENGINE = (() => {
     drawTab();
   }
 
-  $("file").addEventListener("change", e => {
-    const f = e.target.files && e.target.files[0]; if (!f) return;
-    $("status").textContent = `Reading ${f.name}…`;
-    const rd = new FileReader();
-    rd.onerror = () => { $("status").textContent = "Couldn't read that file."; };
-    rd.onload = () => {
-      try {
-        const next = E.compact(JSON.parse(rd.result));
-        data = next;
-        const ok = store(KEY_DATA, data);
-        drawAll();
-        if (!ok) $("status").textContent += " This browser wouldn't save it, so you'll need to load the file again next time.";
-      } catch (err) { $("status").textContent = "That file didn't work: " + err.message; }
-      e.target.value = "";
-    };
-    rd.readAsText(f);
+  $("file").addEventListener("change", async e => {
+    const files = [...(e.target.files || [])]; if (!files.length) return;
+    let next = data;
+    try {
+      for (const f of files) {
+        $("status").textContent = `Reading ${f.name}…`;
+        const text = await f.text();
+        next = E.merge(next, JSON.parse(text));
+      }
+      data = next;
+      const ok = store(KEY_DATA, data);
+      drawAll();
+      if (!ok) $("status").textContent += " This browser wouldn't save it, so you'll need to load the file again next time.";
+    } catch (err) { $("status").textContent = "That file didn't work: " + err.message; }
+    e.target.value = "";
   });
 
   let armed = null;

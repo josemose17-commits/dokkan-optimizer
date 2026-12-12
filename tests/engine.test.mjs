@@ -183,3 +183,50 @@ test("10v10 picks a formation, prefers rated positions and uses 10v10 links only
   const best = E.team(d, { mode: 10, formation: "best" });
   assert.ok(E.FORMATIONS.some(f => f.name === best.formation));
 });
+
+// Advisors: a separate made-up export.
+function advisorFixture() {
+  const vals = (start, end) => Array.from({ length: 150 }, (_, i) => Math.round(start + ((end - start) * i) / 149));
+  const adv = (id, name, abil) => [String(id), { advisor: { id, name, nickname: `[${name} adv]` }, maxLevel: 150, elementName: "Intelligence",
+    abilitiesByLevel: { levelRange: [1, 150], abilities: Object.fromEntries(abil.map(([n, a, b, first = 1]) => [n, { firstLevel: first, values: vals(a, b).slice(first - 1) }])) } }];
+  return {
+    source: "test", scraped: "2026-12-12T00:00:00Z",
+    advisors: Object.fromEntries([
+      adv(21, "Coach", [["Training Intelligence Boost Up", 10000, 30000], ["Special Lecture Bonus", 20000, 40000, 60]]),
+      adv(22, "Brain A", [["Training Intelligence Boost Up", 100000, 300000]]),
+      adv(23, "Speed Coach", [["Training Speed Boost Up", 50000, 90000]]),
+      adv(24, "Not Owned", [["Constant Intelligence Boost Up", 1000000, 3000000]]),
+    ]),
+    owned: { "blpwcdb-owned-advisors": [21, 22, 23], "blpwcdb-card-levels": { 21: [100, 0], 22: [150, 0], 23: [150, 0] } },
+  };
+}
+
+test("advisors load in either order and keep the cards", () => {
+  const a = E.merge(E.merge(null, fixture()), advisorFixture());
+  const b = E.merge(E.merge(null, advisorFixture()), fixture());
+  for (const d of [a, b]) {
+    assert.equal(Object.keys(d.chars).length, 8);
+    assert.equal(Object.keys(d.adv).length, 4);
+    assert.deepEqual([...d.owned.adv], ["21", "22", "23"]);
+    assert.equal(d.levels["22"], 150);
+    assert.equal(d.levels["11"], 100);
+  }
+  // Values follow the level, and abilities that start later aren't there before.
+  const c = E.context(a, { mainId: "1" });
+  assert.ok(E.score(a.adv["21"], 100, c).total > E.score(a.adv["21"], 1, c).total);
+  assert.ok(!E.score(a.adv["21"], 59, c).parts.some(p => p.kind === "SLB"));
+  assert.ok(E.score(a.adv["21"], 60, c).parts.some(p => p.kind === "SLB"));
+  assert.throws(() => E.merge(null, { nothing: true }));
+});
+
+test("the best advisor joins, but never as the same person as a player", () => {
+  const d = E.merge(E.merge(null, fixture()), advisorFixture());
+  const r = E.build(d, { mainId: "1", scenario: "SAVE BLUELOCK EX", friendLevel: 100 });
+  assert.ok(r.advisor);
+  const persons = [d.chars["1"].n, ...r.players.map(p => d.chars[p.id].n), d.chars[r.friend.id].n];
+  assert.ok(!persons.includes(d.adv[r.advisor.id].n));
+  // The strong "Brain A" advisor wins over the Brain A player, and the player slot goes to someone else.
+  assert.equal(r.advisor.id, "22");
+  assert.ok(!r.players.some(p => d.chars[p.id].n === "Brain A"));
+  assert.ok(r.upgrades.advs.some(x => x.id === "24") || r.upgrades.advs.length === 0);
+});
