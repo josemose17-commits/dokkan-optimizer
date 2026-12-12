@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Blue Lock Builder</title>
 <meta name="robots" content="noindex, nofollow, noarchive">
-<meta name="description" content="Unofficial training and team builder for Blue Lock Project: World Champion.">
+<meta name="description" content="Unofficial training squad builder for Blue Lock Project: World Champion: picks the support players, support cards, Ex card and friend borrow that give your character the highest stats.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Saira+Semi+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
@@ -13,65 +13,480 @@
 /* Phone-first: one column, large tap targets. */
 :root{
   --bg:#eef2f8;--panel:#ffffff;--soft:#f4f7fc;--ink:#121a2e;--muted:#55607c;--line:#d3dbea;
-  --acc:#1f5fe0;--onacc:#ffffff;--warnbg:#fff6e6;--warnline:#d98a00;
+  --acc:#1f5fe0;--onacc:#ffffff;--good:#13804a;--warnbg:#fff6e6;--warnline:#d98a00;
   --display:"Saira Semi Condensed","Arial Narrow",system-ui,sans-serif;
   --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){:root{
   --bg:#0b1020;--panel:#141b2e;--soft:#10172a;--ink:#e6ebf7;--muted:#9aa4c0;--line:#28314a;
-  --acc:#6b9bff;--onacc:#0b1020;--warnbg:#2a2213;--warnline:#e3a33a;color-scheme:dark}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body)}
-main{max-width:640px;margin:0 auto;padding:20px 16px calc(32px + env(safe-area-inset-bottom))}
-header{padding:8px 0 16px}
-h1{font:800 2rem/1.1 var(--display);margin:0 0 6px;letter-spacing:.01em}
+  --acc:#6b9bff;--onacc:#0b1020;--good:#4fd18b;--warnbg:#2a2213;--warnline:#e3a33a;color-scheme:dark}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);overflow-x:clip}
+main{max-width:680px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 14px calc(32px + env(safe-area-inset-bottom))}
+h1{font:800 1.9rem/1.1 var(--display);margin:4px 0 2px}
 h1 span{color:var(--acc)}
 h2{font:700 1.25rem/1.2 var(--display);margin:0 0 10px}
-p{margin:0 0 10px}
-.sub{color:var(--muted);margin:0}
-section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 14px}
+h3{font:700 1.05rem/1.2 var(--display);margin:14px 0 8px;color:var(--muted)}
+p{margin:0 0 8px}
+.sub{color:var(--muted);margin:0 0 12px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px}
+label{font-weight:600;display:block;margin:0 0 4px}
+input,select,button{font:inherit;font-size:16px;color:inherit}
+input[type=number],select{background:var(--soft);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:6px 8px;width:100%}
+input[type=file]{width:100%;min-height:44px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--soft);padding:8px 14px;font-weight:600;cursor:pointer}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.stats label{font-size:.85rem}
+.muted{color:var(--muted)}
+.small{font-size:.9rem}
 .note{background:var(--warnbg);border-color:var(--warnline)}
-ol,ul{margin:0;padding-left:1.3em}
-li{margin:0 0 6px}
-li:last-child{margin:0}
-footer{color:var(--muted);font-size:.9rem;padding:6px 2px}
+.total{font:800 2.2rem/1 var(--display);color:var(--acc)}
+.pick{border-top:1px solid var(--line);padding:10px 0}
+.pick:first-of-type{border-top:0;padding-top:0}
+.ph{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.ph b{font-weight:700}
+.pts{font:700 1.1rem var(--display);white-space:nowrap;color:var(--good)}
+.why{margin:4px 0 0;padding-left:1.2em;color:var(--muted);font-size:.9rem}
+.why li{margin:0 0 2px}
+details summary{cursor:pointer;font-weight:700;min-height:32px}
+ul{margin:0 0 8px;padding-left:1.3em}
+li{margin:0 0 4px}
+footer{color:var(--muted);font-size:.9rem;padding:4px 2px}
 </style>
 </head>
 <body>
 <main>
-  <header>
-    <h1>Blue Lock <span>Builder</span></h1>
-    <p class="sub">An unofficial helper for Blue Lock Project: World Champion training runs.</p>
-  </header>
+  <h1>Blue Lock <span>Builder</span></h1>
+  <p class="sub">Training squad builder for PWC: the support players, support cards, Ex card and friend borrow that give your character the highest stats, from the cards you own.</p>
 
-  <section class="note" aria-labelledby="status">
-    <h2 id="status">Being rebuilt</h2>
-    <p>The turn-by-turn helper has been removed. A training builder and a team builder for online competitions are on the way.</p>
+  <section aria-labelledby="h-data">
+    <h2 id="h-data">Your cards</h2>
+    <p id="status" class="small">Load your bluelockdb file to start.</p>
+    <label for="file">bluelockdb file (.json)</label>
+    <input id="file" type="file" accept=".json,application/json">
+    <p class="muted small" style="margin-top:8px">The file is read on this device and saved in this browser only. Nothing is uploaded.</p>
+    <button id="forget" type="button" hidden>Remove my cards from this browser</button>
   </section>
 
-  <section aria-labelledby="plan">
-    <h2 id="plan">What's coming</h2>
-    <ol>
-      <li><strong>Training builder:</strong> picks the support cards and friend borrow that give your character the highest stats, from the cards you actually own, not just your highest-level ones.</li>
-      <li><strong>Team builder:</strong> builds your strongest team for online competitions from your box.</li>
-    </ol>
+  <section aria-labelledby="h-train" id="train" hidden>
+    <h2 id="h-train">Who are you training?</h2>
+    <div class="grid">
+      <div style="grid-column:1/-1"><label for="main">Character</label><select id="main"></select></div>
+      <div style="grid-column:1/-1"><label for="scenario">Scenario</label><select id="scenario"></select></div>
+      <div><label for="flv">Friend's card level</label><input id="flv" type="number" inputmode="numeric" min="1" max="150"></div>
+    </div>
+    <h3>How much each stat matters</h3>
+    <p class="muted small">1 = normal. Your character's growth rates already favour the stats it grows fastest; raise a stat its position needs, or set 0 to ignore one.</p>
+    <div class="stats" id="weights"></div>
   </section>
 
-  <section aria-labelledby="how">
-    <h2 id="how">How it decides</h2>
-    <p>No game values are in use yet. Each one will be listed here with where it comes from.</p>
+  <section aria-labelledby="h-squad" id="squad" hidden>
+    <h2 id="h-squad">Best squad</h2>
+    <div id="result"></div>
   </section>
 
-  <footer>Fan-made. Not affiliated with Blue Lock or the game's makers.</footer>
+  <section id="settings" hidden>
+    <details>
+      <summary>How much each kind of ability counts</summary>
+      <p class="muted small">Each ability is scored against the best card of its kind in your file (that card = 10 points), then multiplied by the number below. These are estimates: the game doesn't publish how the kinds compare.</p>
+      <div class="stats" id="kinds"></div>
+      <button id="resetk" type="button" style="margin-top:10px">Back to defaults</button>
+    </details>
+  </section>
+
+  <section aria-labelledby="h-how">
+    <h2 id="h-how">How it decides</h2>
+    <ul>
+      <li><b>Card data:</b> every ability and its value at each level comes from your bluelockdb file. Your owned cards and their levels come from the same file.</li>
+      <li><b>Squad:</b> 4 support players, 1 friend, 4 support cards and 1 Ex card, with no character used twice, as in bluelockdb's Training Squad. The friend can be any card in the file, at the level you set.</li>
+      <li><b>Stats:</b> your character's growth rate for each stat at its level (from the file) times how much you say that stat matters. Boosts to its best stat count in full, others in proportion.</li>
+      <li><b>Abilities:</b> every one counts: Training, Drill and Constant boosts, growth rate up, Special Lecture Bonus, Training Bonus, Lecture and Special Training rates, Extra Bonus, Skill Level Up and drill Limit Breaks. FLOW points count only in the PLAN: FLOW scenarios, where FLOW powers the CHALLENGE bonuses (Boostroom guide).</li>
+      <li><b>Special Events:</b> a support card whose event needs certain Training Players (such as Reo or Nagi) earns its FLOW points only when one of them is in the squad, so the builder tries squads that include them.</li>
+      <li><b>Search:</b> it tries every set of 4 from your best 8 support cards with your top friend options and fills the support players best-first, then keeps the highest total.</li>
+    </ul>
+    <p><b>Estimates:</b> how much each kind of ability counts against the others (under the settings above), the friend's level, and level 50 for any card whose level isn't in your file. PLAN: FLOW and Challenge W uses the PLAN: FLOW and Challenge scenario bonuses, since the file lists only that one. Advisors aren't scored: the file has no advisor data.</p>
+    <p class="muted small">Sources: your bluelockdb export (bluelockdb.com) · <a href="https://boostroom.com/blog/blue-lock-pwc-training-guide-best-formations-stats-and-support-cards">Boostroom: Blue Lock PWC training guide</a> · <a href="https://www.gamezebo.com/walkthroughs/blue-lock-project-world-champion-guide/">Gamezebo: beginner guide</a></p>
+  </section>
+
+  <footer>Fan-made. Not affiliated with Blue Lock, the game's makers or bluelockdb.</footer>
 </main>
 
 <script id="engine">
 // Calculation code only: no DOM, storage or network, so tests/engine.test.mjs can load it.
 const ENGINE = (() => {
-  const VERSION = 1;
-  return { VERSION };
+  const STATS = ["Stamina", "Speed", "Physical", "Technical", "Intelligence", "Kick Power"];
+  const BRACKET = ["stamina", "speed", "physical", "technical", "intelligence", "kickPower"];
+  const SI = Object.fromEntries(STATS.map((s, i) => [s.toLowerCase(), i]));
+  const S_RE = "(Stamina|Speed|Physical|Technical|Intelligence|Kick Power)";
+  // Squad slots and the no-repeat rule follow bluelockdb's Training Squad (the game's Recommend button).
+  const SLOTS = { players: 4, supports: 4, extra: 1 };
+  const KINDS = {
+    T: "Training boost (when on the drill)", D: "Drill boost", C: "Constant boost", G: "Growth rate up",
+    SLB: "Special Lecture Bonus", TB: "Training Bonus", LR: "Lecture Rate Up", STR: "Special Training rate up",
+    EB: "Extra Bonus", SK: "Skill Level Up", LB: "Drill Limit Break", FLOW: "FLOW points",
+  };
+  const STAT_KINDS = ["T", "D", "C", "G"];
+  const FLOW_KINDS = ["FF", "FM", "FS"];
+  // How much each kind of ability counts, relative to the best card of that kind (estimates; the page lets you change them).
+  const DEFAULT_K = { T: 1, D: 1, C: 1, G: 1, SLB: 1, TB: 1, LR: 0.5, STR: 0.5, EB: 0.5, SK: 0.25, LB: 0.25, FLOW: 0.5 };
+  const FLOW_MODES = ["PLAN: FLOW and Challenge W", "PLAN: FLOW and Challenge"];
+
+  function classify(name) {
+    let m;
+    if ((m = name.match(new RegExp(`^Constant ${S_RE} Boost Up$`)))) return ["C", SI[m[1].toLowerCase()]];
+    if ((m = name.match(new RegExp(`^Training ${S_RE} Boost Up$`)))) return ["T", SI[m[1].toLowerCase()]];
+    if ((m = name.match(new RegExp(`^${S_RE} growth rate up$`, "i")))) return ["G", SI[m[1].toLowerCase()]];
+    if ((m = name.match(new RegExp(`^(.+) ${S_RE} boost$`)))) return ["D", SI[m[2].toLowerCase()]];
+    if (name === "Special Lecture Bonus") return ["SLB", -1];
+    if (name === "Training Bonus") return ["TB", -1];
+    if (name === "Lecture Rate Up") return ["LR", -1];
+    if (/Special Training Rate Up|SP Training occurrence rate up|Special Training occurrence rate up/i.test(name)) return ["STR", -1];
+    if (/^(.+ )?Extra Bonus( Grade \d+)?$/.test(name)) return ["EB", -1];
+    if (name === "Skill Level Up") return ["SK", -1];
+    if (/Limit Break: Level \d+$/.test(name)) return ["LB", -1];
+    if (name === "Constant FLOW Points Earned Fixed Value Up") return ["FF", -1];
+    if (name === "Constant FLOW Points Earned Multiplier Up") return ["FM", -1];
+    if (/^Earn "[\d,]+" FLOW Points at start$/.test(name)) return ["FS", -1];
+    return null;
+  }
+  const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+  function valueOf(kind, a) {
+    if (kind === "LB") return Number(a.name.match(/Level (\d+)$/)[1]);
+    if (kind === "FS") return Number(a.name.match(/"([\d,]+)"/)[1].replace(/,/g, ""));
+    return num(a.value);
+  }
+
+  // rawAbilities: { "<level>": [ {name, value}, ... ] } -> { lv: [levels], ab: [[kind, stat, [value per level]]] }
+  function abilities(byLevel) {
+    const lv = Object.keys(byLevel || {}).map(Number).filter(Number.isFinite).sort((a, b) => a - b);
+    const map = new Map();
+    lv.forEach((L, li) => {
+      for (const a of byLevel[String(L)] || []) {
+        const c = classify(String(a.name || "")); if (!c) continue;
+        const key = c[0] + ":" + c[1];
+        if (!map.has(key)) map.set(key, [c[0], c[1], new Array(lv.length).fill(0)]);
+        map.get(key)[2][li] += valueOf(c[0], a);
+      }
+    });
+    return { lv, ab: [...map.values()] };
+  }
+
+  function needsOf(desc) {
+    const text = String(desc || "").replace(/<br\s*\/?>/gi, "\n");
+    const m = text.match(/\[Include (?:either of these|these|this) as Training Players?: ([^\]]+)\]/);
+    if (!m) return null;
+    const after = text.slice(m.index);
+    const pts = after.match(/Obtain "([\d,]+)" FLOW Points/);
+    return { names: m[1].split(",").map(s => s.trim()).filter(Boolean), pts: pts ? Number(pts[1].replace(/,/g, "")) : 0 };
+  }
+
+  // Turn the bluelockdb export into the small set of fields the builder uses.
+  function compact(raw) {
+    if (!raw || typeof raw !== "object" || !raw.characters || !raw.supportCards) throw new Error("This doesn't look like a bluelockdb export: it needs characters and supportCards.");
+    const chars = {}, sups = {};
+    for (const [id, c] of Object.entries(raw.characters)) {
+      const card = c.card || {};
+      const sc = {};
+      for (const s of c.scenarioAbilities || []) sc[s.mode] = abilities({ 1: s.abilities || [] });
+      chars[id] = {
+        n: c.characterName || card.name || id, t: card.cardTitle || "", el: c.elementName || "",
+        max: num(c.maxLevel || card.maxLevel) || 150,
+        gr: (c.trainingBrackets || []).map(b => [num(b.minLevel), BRACKET.map(k => num(b[k]) / 10000)]),
+        ...abilities(c.rawAbilities), sc,
+      };
+    }
+    for (const [id, s] of Object.entries(raw.supportCards)) {
+      const card = s.card || {};
+      sups[id] = { n: card.name || id, r: card.rarity || "", x: !!card.isExtraSupport, max: num(s.maxLevel) || 150, need: needsOf(card.description), ...abilities(s.rawAbilities) };
+    }
+    const o = raw.owned || {};
+    const levels = {};
+    for (const [id, v] of Object.entries(o["blpwcdb-card-levels"] || {})) levels[id] = num(Array.isArray(v) ? v[0] : v);
+    const norm = {};
+    const bump = (k, v) => { if (v > (norm[k] || 0)) norm[k] = v; };
+    const sets = [...Object.values(chars), ...Object.values(sups), ...Object.values(chars).flatMap(c => Object.values(c.sc))];
+    for (const c of sets) for (const [k, , vals] of c.ab) bump(k, Math.max(...vals));
+    for (const c of Object.values(sups)) if (c.need) bump("FS", c.need.pts);
+    return {
+      v: 1, scraped: String(raw.scraped || ""), chars, sups, norm,
+      owned: {
+        chars: (o["blpwcdb-owned-cards"] || []).map(String).filter(id => chars[id]),
+        sups: (o["blpwcdb-owned-support-cards"] || []).map(String).filter(id => sups[id]),
+        unknownChars: (o["blpwcdb-owned-cards"] || []).map(String).filter(id => !chars[id]).length,
+      },
+      levels,
+    };
+  }
+
+  function at(card, level) {
+    let li = -1;
+    for (let i = 0; i < card.lv.length; i++) if (card.lv[i] <= level) li = i;
+    return li;
+  }
+  function growth(char, level) {
+    let g = [1, 1, 1, 1, 1, 1];
+    for (const [min, vals] of char.gr || []) if (min <= level) g = vals;
+    return g;
+  }
+
+  function context(data, opts) {
+    const main = data.chars[opts.mainId];
+    if (!main) throw new Error("Pick a character to train.");
+    const level = num(opts.mainLevel) || data.levels[opts.mainId] || 1;
+    const g = growth(main, level);
+    const w = (opts.w || []).length === 6 ? opts.w.map(v => Math.max(0, num(v))) : [1, 1, 1, 1, 1, 1];
+    const sw = g.map((x, i) => x * w[i]);
+    const tot = sw.reduce((a, b) => a + b, 0) || 1;
+    const k = Object.assign({}, DEFAULT_K, opts.k || {});
+    const mode = opts.scenario || "";
+    const scMode = mode === "PLAN: FLOW and Challenge W" ? "PLAN: FLOW and Challenge" : mode;
+    const top = Math.max(...sw) || 1;
+    // A boost to the stat your character grows best counts in full; other stats count in proportion.
+    return { data, main, mainId: opts.mainId, level, g, w, share: sw.map(x => x / tot), rel: sw.map(x => x / top), k, mode, scMode, flow: FLOW_MODES.includes(mode) };
+  }
+
+  // Points one card adds: each ability as a share of the best card of its kind, times how much that kind counts.
+  function score(card, level, ctx, isChar) {
+    const parts = []; let total = 0;
+    const norm = ctx.data.norm;
+    const take = (kind, s, v, n, weightKind) => {
+      if (!v || !n) return;
+      const wk = weightKind || kind;
+      const mult = STAT_KINDS.includes(kind) ? ctx.rel[s] : 1;
+      const p = (ctx.k[wk] || 0) * mult * v / n;
+      if (p <= 0) return;
+      total += p; parts.push({ kind, s, v, p });
+    };
+    const run = (set, L) => {
+      const li = at(set, L); if (li < 0) return;
+      for (const [kind, s, vals] of set.ab) {
+        const v = vals[li];
+        if (FLOW_KINDS.includes(kind)) { if (ctx.flow) take(kind, s, v, norm[kind], "FLOW"); }
+        else take(kind, s, v, norm[kind]);
+      }
+    };
+    run(card, level);
+    if (isChar && card.sc && card.sc[ctx.scMode]) run(card.sc[ctx.scMode], 1);
+    parts.sort((a, b) => b.p - a.p);
+    return { total, parts };
+  }
+
+  const levelOf = (data, id, fallback) => data.levels[id] || fallback;
+  const combos = (arr, k) => {
+    const out = [];
+    const rec = (start, pick) => {
+      if (pick.length === k) { out.push(pick.slice()); return; }
+      for (let i = start; i < arr.length; i++) { pick.push(arr[i]); rec(i + 1, pick); pick.pop(); }
+    };
+    if (arr.length <= k) return [arr.slice()];
+    rec(0, []);
+    return out;
+  };
+
+  // The best squad from what you own, plus one friend card that can be any character.
+  function build(data, opts) {
+    const ctx = context(data, opts);
+    const assumed = Number(opts.assumeLevel) || 50;
+    const friendLevel = Number(opts.friendLevel) || 100;
+    const mainPerson = ctx.main.n;
+    const char = (id, L) => { const c = data.chars[id]; const s = score(c, L, ctx, true); return { id, person: c.n, level: L, score: s.total, parts: s.parts, guessed: !data.levels[id] }; };
+    const sup = (id, L) => { const c = data.sups[id]; const s = score(c, L, ctx, false); return { id, level: L, score: s.total, parts: s.parts, guessed: !data.levels[id], need: c.need }; };
+
+    const owned = data.owned.chars.filter(id => id !== ctx.mainId && data.chars[id].n !== mainPerson)
+      .map(id => char(id, Math.min(levelOf(data, id, assumed), data.chars[id].max))).sort((a, b) => b.score - a.score);
+    const friends = (opts.noFriend ? [] : Object.keys(data.chars).filter(id => data.chars[id].n !== mainPerson))
+      .map(id => char(id, Math.min(friendLevel, data.chars[id].max))).sort((a, b) => b.score - a.score);
+    const supsAll = data.owned.sups.map(id => sup(id, Math.min(levelOf(data, id, assumed), data.sups[id].max)));
+    const normal = supsAll.filter(s => !data.sups[s.id].x).sort((a, b) => b.score - a.score);
+    const extras = supsAll.filter(s => data.sups[s.id].x).sort((a, b) => b.score - a.score);
+    const extra = extras[0] || null;
+
+    const pickPlayers = (exclude, force) => {
+      const used = new Set(exclude); const out = [];
+      if (force && !used.has(force.person)) { out.push(force); used.add(force.person); }
+      for (const p of owned) { if (out.length >= SLOTS.players) break; if (!used.has(p.person)) { out.push(p); used.add(p.person); } }
+      return out;
+    };
+    const synergy = (sups, persons) => {
+      if (!ctx.flow) return [];
+      const out = [];
+      for (const s of sups) if (s.need && s.need.pts && s.need.names.some(n => persons.has(n)))
+        out.push({ id: s.id, names: s.need.names, pts: s.need.pts, score: (ctx.k.FLOW || 0) * s.need.pts / (data.norm.FS || s.need.pts) });
+      return out;
+    };
+
+    let best = null;
+    const supSets = combos(normal.slice(0, 8), SLOTS.supports);
+    const friendOpts = friends.length ? friends.slice(0, 12) : [null];
+    for (const sups of supSets) {
+      const wanted = [...new Set(sups.filter(s => s.need).flatMap(s => s.need.names))];
+      for (const f of friendOpts) {
+        const ex = [mainPerson, ...(f ? [f.person] : [])];
+        const tries = [pickPlayers(ex, null)];
+        for (const name of wanted) { const c = owned.find(p => p.person === name); if (c) tries.push(pickPlayers(ex, c)); }
+        for (const players of tries) {
+          const persons = new Set([mainPerson, ...players.map(p => p.person), ...(f ? [f.person] : [])]);
+          const syn = synergy(sups, persons);
+          const total = players.reduce((a, p) => a + p.score, 0) + (f ? f.score : 0) + sups.reduce((a, s) => a + s.score, 0) + (extra ? extra.score : 0) + syn.reduce((a, s) => a + s.score, 0);
+          if (!best || total > best.total + 1e-9) best = { total, players, friend: f, sups, extra, synergy: syn };
+        }
+      }
+    }
+    if (!best) best = { total: 0, players: [], friend: null, sups: [], extra: null, synergy: [] };
+
+    // Cards you don't own that would raise the total most (at the level a new copy starts).
+    const ownedSet = new Set([...data.owned.sups, ...data.owned.chars]);
+    const weakestSup = best.sups.length < SLOTS.supports ? 0 : Math.min(...best.sups.map(s => s.score));
+    const weakestExtra = best.extra ? best.extra.score : 0;
+    const supUps = Object.keys(data.sups).filter(id => !ownedSet.has(id)).map(id => sup(id, Math.min(assumed, data.sups[id].max)))
+      .map(s => ({ ...s, gain: s.score - (data.sups[s.id].x ? weakestExtra : weakestSup) })).filter(s => s.gain > 0).sort((a, b) => b.gain - a.gain).slice(0, 3);
+    const usedPersons = new Set([mainPerson, ...(best.friend ? [best.friend.person] : [])]);
+    const weakestPlayer = best.players.length < SLOTS.players ? null : best.players.reduce((a, p) => (p.score < a.score ? p : a));
+    const charUps = Object.keys(data.chars).filter(id => !ownedSet.has(id) && !usedPersons.has(data.chars[id].n)).map(id => char(id, Math.min(assumed, data.chars[id].max)))
+      .map(c => {
+        const same = best.players.find(p => p.person === c.person);
+        const base = same ? same.score : weakestPlayer ? weakestPlayer.score : 0;
+        return { ...c, gain: c.score - base };
+      }).filter(c => c.gain > 0).sort((a, b) => b.gain - a.gain).slice(0, 3);
+
+    return { ...best, ctx: { level: ctx.level, g: ctx.g, share: ctx.share, rel: ctx.rel, mode: ctx.mode, flow: ctx.flow }, upgrades: { sups: supUps, chars: charUps } };
+  }
+
+  // Display text for one ability value.
+  function describe(part) {
+    const s = part.s >= 0 ? " " + STATS[part.s] : "";
+    const v = part.v;
+    switch (part.kind) {
+      case "SK": return `Skill Level Up +${v}`;
+      case "LB": return `Drill Limit Break to level ${v}`;
+      case "FF": return `FLOW points +${v} each time`;
+      case "FS": return `${v.toLocaleString("en-US")} FLOW points at start`;
+      case "FM": return `FLOW points +${+(v / 100).toFixed(1)}%`;
+      default: return `${KINDS[part.kind]}${s} ${+(v / 100).toFixed(1)}%`;
+    }
+  }
+
+  return { VERSION: 2, STATS, SLOTS, KINDS, DEFAULT_K, FLOW_MODES, classify, abilities, needsOf, compact, growth, context, score, build, describe };
 })();
+</script>
+
+<script>
+{
+  const E = ENGINE;
+  const KEY_DATA = "blueLockBuilder.v1.data";
+  const KEY_PREFS = "blueLockBuilder.v1.prefs";
+  const SCENARIOS = ["PLAN: FLOW and Challenge W", "PLAN: FLOW and Challenge", "SAVE BLUELOCK EX", "BEGINNING THE STRIKER EX", "Other"];
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+  const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+
+  let data = load(KEY_DATA);
+  if (!data || data.v !== 1 || !data.chars) data = null;
+  const prefs = Object.assign({ mainId: "", scenario: SCENARIOS[0], friendLevel: 100, w: [1, 1, 1, 1, 1, 1], k: {} }, load(KEY_PREFS) || {});
+  const savePrefs = () => store(KEY_PREFS, prefs);
+  const pts = x => (x * 10).toFixed(1);
+  const cname = id => { const c = data.chars[id]; return c ? `${c.n} ${c.t}` : id; };
+  const sname = id => (data.sups[id] ? data.sups[id].n : id);
+
+  function showStatus() {
+    if (!data) { $("status").textContent = "Load your bluelockdb file to start."; $("forget").hidden = true; return; }
+    const o = data.owned;
+    let t = `Loaded: ${Object.keys(data.chars).length} characters and ${Object.keys(data.sups).length} support cards. You own ${o.chars.length} of the characters and ${o.sups.length} of the support cards.`;
+    if (o.unknownChars) t += ` ${o.unknownChars} of your characters aren't in the file, so they're left out.`;
+    if (data.scraped) t += ` File from ${data.scraped.slice(0, 10)}.`;
+    $("status").textContent = t;
+    $("forget").hidden = false;
+  }
+
+  function drawControls() {
+    const ids = data.owned.chars.slice().sort((a, b) => cname(a).localeCompare(cname(b)));
+    if (!ids.includes(prefs.mainId)) prefs.mainId = ids[0] || "";
+    $("main").innerHTML = ids.map(id => `<option value="${esc(id)}">${esc(cname(id))}${data.levels[id] ? " · Lv " + data.levels[id] : ""}</option>`).join("");
+    $("main").value = prefs.mainId;
+    $("scenario").innerHTML = SCENARIOS.map(s => `<option>${esc(s)}</option>`).join("");
+    $("scenario").value = SCENARIOS.includes(prefs.scenario) ? prefs.scenario : SCENARIOS[0];
+    $("flv").value = prefs.friendLevel;
+    $("weights").innerHTML = E.STATS.map((s, i) => `<div><label for="w${i}">${s}</label><input id="w${i}" data-w="${i}" type="number" inputmode="decimal" min="0" max="5" step="0.5" value="${esc(prefs.w[i])}"></div>`).join("");
+    drawKinds();
+  }
+  function drawKinds() {
+    $("kinds").innerHTML = Object.keys(E.KINDS).map(k => `<div><label for="k${k}">${esc(E.KINDS[k])}</label><input id="k${k}" data-k="${k}" type="number" inputmode="decimal" min="0" max="5" step="0.25" value="${esc(prefs.k[k] ?? E.DEFAULT_K[k])}"></div>`).join("");
+  }
+
+  const reasons = parts => parts.slice(0, 3).map(p => `<li>${esc(E.describe(p))}</li>`).join("");
+  function pick(name, m, extra) {
+    const meta = [`Lv ${m.level}`, m.guessed ? "level not in your file, assumed" : "", extra || ""].filter(Boolean).join(" · ");
+    return `<div class="pick"><div class="ph"><b>${esc(name)}</b><span class="pts">+${pts(m.score)}</span></div><div class="muted small">${esc(meta)}</div><ul class="why">${reasons(m.parts)}</ul></div>`;
+  }
+
+  function drawResult() {
+    let r;
+    try { r = E.build(data, { mainId: prefs.mainId, scenario: prefs.scenario, friendLevel: prefs.friendLevel, w: prefs.w, k: prefs.k }); }
+    catch (e) { $("result").innerHTML = `<p>${esc(e.message)}</p>`; return; }
+    const g = r.ctx.g.map((x, i) => `${E.STATS[i]} ${x.toFixed(2)}×`).join(", ");
+    let h = `<p><span class="total">${pts(r.total)}</span> <span class="muted">points</span></p>`;
+    h += `<p class="muted small">${esc(cname(prefs.mainId))} at Lv ${r.ctx.level} grows ${esc(g)}.</p>`;
+    h += `<h3>Support players</h3>` + (r.players.length ? r.players.map(p => pick(cname(p.id), p)).join("") : `<p class="muted">None of your characters can fill this.</p>`);
+    h += `<h3>Friend to borrow</h3>` + (r.friend ? pick(cname(r.friend.id), r.friend, data.owned.chars.includes(r.friend.id) ? "you own it too; a friend's higher level is better" : "ask a friend for this card") : `<p class="muted">No friend card found.</p>`);
+    h += `<h3>Support cards</h3>` + (r.sups.length ? r.sups.map(s => pick(sname(s.id), s)).join("") : `<p class="muted">You don't own any support cards in this file.</p>`);
+    h += `<h3>Ex card</h3>` + (r.extra ? pick(sname(r.extra.id), r.extra) : `<p class="muted">You don't own an Ex card in this file.</p>`);
+    h += `<h3>Advisor</h3><p class="muted small">Not scored: your file has no advisor data. Use your highest-level advisor.</p>`;
+    if (r.synergy.length) h += `<h3>Special Events this squad triggers</h3><ul>${r.synergy.map(s => `<li><b>${esc(sname(s.id))}</b>: ${esc(s.names.join(" or "))} is in the squad, so its event gives ${s.pts.toLocaleString("en-US")} FLOW points (+${pts(s.score)}).</li>`).join("")}</ul>`;
+    const ups = [...r.upgrades.sups.map(s => [sname(s.id), s.gain]), ...r.upgrades.chars.map(c => [cname(c.id), c.gain])].sort((a, b) => b[1] - a[1]);
+    h += `<h3>Worth getting</h3>` + (ups.length ? `<ul>${ups.map(([n, gain]) => `<li>${esc(n)} <span class="muted">+${pts(gain)} at Lv 50</span></li>`).join("")}</ul>` : `<p class="muted small">No card you're missing would beat this squad at Lv 50.</p>`);
+    $("result").innerHTML = h;
+  }
+
+  function drawAll() {
+    showStatus();
+    const on = !!data;
+    $("train").hidden = $("squad").hidden = $("settings").hidden = !on;
+    if (!on) return;
+    drawControls();
+    drawResult();
+  }
+
+  $("file").addEventListener("change", e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    $("status").textContent = `Reading ${f.name}…`;
+    const rd = new FileReader();
+    rd.onerror = () => { $("status").textContent = "Couldn't read that file."; };
+    rd.onload = () => {
+      try {
+        const next = E.compact(JSON.parse(rd.result));
+        data = next;
+        const ok = store(KEY_DATA, data);
+        drawAll();
+        if (!ok) $("status").textContent += " This browser wouldn't save it, so you'll need to load the file again next time.";
+      } catch (err) { $("status").textContent = "That file didn't work: " + err.message; }
+      e.target.value = "";
+    };
+    rd.readAsText(f);
+  });
+
+  let armed = null;
+  $("forget").addEventListener("click", () => {
+    const b = $("forget");
+    if (!armed) { b.textContent = "Tap again to remove"; armed = setTimeout(() => { armed = null; b.textContent = "Remove my cards from this browser"; }, 4000); return; }
+    clearTimeout(armed); armed = null; b.textContent = "Remove my cards from this browser";
+    try { localStorage.removeItem(KEY_DATA); } catch { /* storage off */ }
+    data = null; drawAll();
+  });
+
+  $("main").addEventListener("change", e => { prefs.mainId = e.target.value; savePrefs(); drawResult(); });
+  $("scenario").addEventListener("change", e => { prefs.scenario = e.target.value; savePrefs(); drawResult(); });
+  $("flv").addEventListener("input", e => { const n = Math.round(Number(e.target.value)); if (n >= 1 && n <= 150) { prefs.friendLevel = n; savePrefs(); drawResult(); } });
+  $("weights").addEventListener("input", e => { const i = e.target.dataset.w; if (i === undefined) return; const n = Number(e.target.value); if (Number.isFinite(n) && n >= 0) { prefs.w[i] = n; savePrefs(); drawResult(); } });
+  $("kinds").addEventListener("input", e => { const k = e.target.dataset.k; if (!k) return; const n = Number(e.target.value); if (Number.isFinite(n) && n >= 0) { prefs.k[k] = n; savePrefs(); drawResult(); } });
+  $("resetk").addEventListener("click", () => { prefs.k = {}; savePrefs(); drawKinds(); drawResult(); });
+
+  drawAll();
+}
 </script>
 </body>
 </html>
