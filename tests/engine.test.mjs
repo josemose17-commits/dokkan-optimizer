@@ -125,6 +125,49 @@ test("backup friends are other characters, and Can't borrow re-picks the friend"
   if (freed) assert.ok(freed.changes.players.drop.some(p => p.person === freed.friend.person));
 });
 
+test("training cards are read from their descriptions", () => {
+  const tc = (name, description, extra = {}) => ({ id: 1, name, description, grade: 4, unlockLevel: 0, groupId: 0, displayOrder: 0, ...extra });
+  const [a, b, c, d, e, f] = E.trainingCards([
+    tc("A", 'Increases Speed, Stamina, and Kick Power. Obtain "200%" of the Stats from regular Training Cards. Guaranteed to obtain a 1-turn Turn Extension when training.'),
+    tc("B", "Kick Power, Technical, Physical, and Intelligence will increase. Obtain '175%' of the stats from regular Training Cards. You have a chance to obtain a 3-turn Turn Extension."),
+    tc("C", "Increases Technique, Stamina, and Intelligence. Its appearance rate is lower than a Gold Training Card, but you can gain 20x the Stats compared to the Gold Training Cards held by that Player."),
+    tc("D", 'Increases Technical, Speed, Physical, and Kick Power. Guaranteed to appear once in the early stages of training to obtain "1,000%" stats of EGOIST Cards. Upon training, you can earn "10,000" FLOW Points.'),
+    tc("E", 'Increases Intelligence, Technical, and Stamina. Obtain "250%" of the Stats from regular Training Cards. This only occurs during a "Card Union," but it is guaranteed to trigger within a "Card Union."', { groupId: 7, displayOrder: 1 }),
+    tc("A", "$29", { unlockLevel: 80 }),
+  ]);
+  assert.deepEqual([...a.st], [0, 1, 5]); assert.equal(a.m, 2); assert.equal(a.tn, 1);
+  assert.deepEqual([...b.st], [2, 3, 4, 5]); assert.equal(b.m, 1.75); assert.equal(b.tn, 0, "a chance of extra turns isn't counted");
+  assert.deepEqual([...c.st], [0, 3, 4]); assert.ok(Math.abs(c.m - 20 * E.GOLD_REG) < 1e-9);
+  assert.equal(d.m, 10); assert.equal(d.once, 1); assert.equal(d.fl, 10000);
+  assert.equal(e.cu, 1); assert.equal(e.g, 7);
+  assert.deepEqual([...f.st], [0, 1, 5], "a missing description borrows the same-named card's"); assert.equal(f.u, 80);
+  // Only unlocked cards count, and only the highest unlocked tier of a group.
+  const tiers = [{ u: 0, g: 5, o: 1, st: [1], m: 2.5 }, { u: 70, g: 5, o: 2, st: [1], m: 3.5 }, { u: 90, g: 5, o: 3, st: [1], m: 4.5 }, { u: 100, g: 0, o: 0, st: [2], m: 2 }];
+  assert.deepEqual([...E.activeTC(tiers, 80).map(t => t.m)], [3.5]);
+  assert.deepEqual([...E.activeTC(tiers, 100).map(t => t.m)].sort(), [2, 4.5]);
+});
+
+test("training cards count by the stats they train, at the card's level", () => {
+  const raw = fixture();
+  const card = (st, unlockLevel = 0) => [{ id: 1, name: "S", description: `Increases ${st}, Stamina, and Speed. Obtain "200%" of the Stats from regular Training Cards.`, grade: 4, unlockLevel, groupId: 0, displayOrder: 0 }];
+  raw.characters["2"].linkedTrainingCards = card("Intelligence");
+  raw.characters["3"].linkedTrainingCards = card("Physical");
+  raw.characters["4"].linkedTrainingCards = card("Intelligence", 120);
+  const d = E.compact(raw);
+  assert.ok(d.norm.TC > 0);
+  const ctx = E.context(d, { mainId: "1" }); // the main grows Intelligence 3x
+  const tcPts = (id, L) => E.score(d.chars[id], L, ctx, true).parts.filter(p => p.kind === "TC").reduce((a, p) => a + p.p, 0);
+  assert.ok(tcPts("2", 100) > tcPts("3", 100), "a card training the stat you chase counts more");
+  assert.equal(tcPts("4", 100), 0, "not unlocked yet");
+  assert.ok(tcPts("4", 120) > 0);
+  const off = E.context(d, { mainId: "1", k: { TC: 0 } });
+  assert.equal(E.score(d.chars["2"], 100, off, true).parts.filter(p => p.kind === "TC").length, 0);
+  assert.match(E.describe(E.score(d.chars["2"], 100, ctx, true).parts.find(p => p.kind === "TC")), /Training card: Stamina, Speed, Intelligence ×2/);
+  // A squad is still built, and data saved before training cards were read still works.
+  assert.equal(E.build(d, { mainId: "1", scenario: "SAVE BLUELOCK EX" }).players.length, 4);
+  assert.equal(E.build(E.compact(fixture()), { mainId: "1", scenario: "SAVE BLUELOCK EX" }).players.length, 4);
+});
+
 test("a card's level changes its value", () => {
   const d = E.compact(fixture());
   const c = E.context(d, { mainId: "1" });
