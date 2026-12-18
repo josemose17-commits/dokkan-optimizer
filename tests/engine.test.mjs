@@ -77,8 +77,11 @@ test("it turns the export into compact data with owned cards and levels", () => 
   assert.deepEqual([...d.owned.sups], ["11", "12", "13", "14", "15", "16", "17"]);
   assert.equal(d.owned.unknownChars, 1);
   assert.equal(d.levels["11"], 100);
-  assert.equal(d.sups["15"].need.pts, 15000);
-  assert.deepEqual([...d.sups["15"].need.names], ["Partner E", "Nobody"]);
+  // The Special Event names no scenario (so it counts in either PLAN: FLOW) and may not occur, so it counts half.
+  assert.equal(d.sups["15"].ev.length, 1);
+  assert.equal(d.sups["15"].ev[0].pts, 15000 * E.EVENT_K);
+  assert.deepEqual(JSON.parse(JSON.stringify(d.sups["15"].ev[0].req)), [["Partner E", "Nobody"]]);
+  assert.equal(d.rev, E.REV);
   assert.equal(d.norm.T, 400000);
   assert.throws(() => E.compact({ hello: 1 }));
 });
@@ -226,7 +229,8 @@ test("FLOW counts only in PLAN: FLOW, and a Special Event pulls in the player it
   const other = E.build(d, { mainId: "1", scenario: "SAVE BLUELOCK EX", friendLevel: 100, k: { FLOW: 5 } });
   assert.equal(other.synergy.length, 0);
   // It isn't guaranteed, so it counts half; and a borrowed friend doesn't switch it on.
-  assert.ok(Math.abs(flow.synergy[0].score - E.EVENT_K * 5 * 15000 / d.norm.FS) < 1e-9);
+  const fnorm = E.context(d, { mainId: "1", scenario: "PLAN: FLOW and Challenge W" }).flowNorm;
+  assert.ok(Math.abs(flow.synergy[0].score - 5 * E.EVENT_K * 15000 / fnorm) < 1e-9);
   const raw = fixture();
   raw.owned["blpwcdb-owned-cards"] = raw.owned["blpwcdb-owned-cards"].filter(id => id !== 6);
   const noE = E.compact(raw);
@@ -545,4 +549,132 @@ test("a position goal moves the picks toward that role's stats", () => {
   const total = E.build(d, { mainId: "1", scenario: "SAVE BLUELOCK EX", friendLevel: 100, w: E.goalWeights("total") });
   const fw = E.build(d, { mainId: "1", scenario: "SAVE BLUELOCK EX", friendLevel: 100, w: E.goalWeights("position", "FW") });
   assert.ok(fw.ctx.rel[5] > total.ctx.rel[5]);
+});
+
+test("a card's unique ability counts through its breakdown", () => {
+  const unique = { name: "made up title", value: 0, isComposite: true, breakdown: [
+    { name: "Training Bonus", value: 2000 }, { name: "Dribbling Training Limit Break: Level 3", value: 10000 }, { name: "Practice Match Bonus", value: 2000 }] };
+  const a = E.abilities({ 1: [ab("Training Bonus", 1000)], 80: [ab("Training Bonus", 1000), unique] });
+  const tb = a.ab.find(x => x[0] === "TB");
+  assert.deepEqual([...tb[2]], [1000, 3000], "the unique ability's Training Bonus adds to the card's own");
+  const lb = a.ab.find(x => x[0] === "LB");
+  assert.deepEqual([...lb[2]], [0, 3]);
+  assert.equal(lb[3], 1, "a drill's Limit Break stays tied to its drill");
+  assert.equal(a.ab.length, 2, "parts it doesn't use are left out");
+});
+
+test("Special Events: scenario, players, odds and rewards come from the description", () => {
+  const br = l => l.join("<br>");
+  const [any, w] = E.eventsOf(br(["(5) Special Event \"PLAIN ONE\"", "\"PLAN: FLOW and Challenge W\"", "Occurs up to 1 time", "Obtain \"10,000\" FLOW Points",
+    "", "(6) Special Event \"SURE ONE\"", "\"PLAN: FLOW and Challenge W\"", "\"PLAN: FLOW and Challenge\"", "Guaranteed to occur late in Training", "Occurs up to 1 time", "Obtain \"20,000\" FLOW Points"]));
+  assert.deepEqual([...any.md], ["PLAN: FLOW and Challenge W"]);
+  assert.equal(any.pts, 10000 * E.EVENT_K); assert.equal(any.g, 0);
+  assert.equal(w.pts, 20000); assert.equal(w.g, 1); assert.equal(w.md.length, 2);
+  // Conditions: a card title, "either", "any of the following", and a later condition that only adds a skill.
+  const [t] = E.eventsOf(br(["(2) Special Event \"PAIR\"", "[Added to formation simultaneously: [Some Title] Partner E]", "[Added to formation simultaneously: Brain A]",
+    "\"PLAN: FLOW and Challenge\"", "Occurs up to 1 time", "Obtain \"1,500\" FLOW Points", "[Include either as Training Player: Speedy B]", "Obtain \"9,999\" FLOW Points"]));
+  assert.deepEqual(JSON.parse(JSON.stringify(t.req)), [["[Some Title] Partner E"], ["Brain A"]]);
+  assert.equal(t.pts, 1500 * E.EVENT_K, "rewards after a second condition aren't counted");
+  const [g] = E.eventsOf(br(["(2) Special Event \"GROUP\"", "[In Team at the same time: Any of the following Players]", "[Brain A, Speedy B, or Partner E]", "\"PLAN: FLOW and Challenge W\"", "Occurs up to 1 time", "Obtain \"5,000,\" \"10,000,\" or \"15,000\" FLOW Points"]));
+  assert.deepEqual(JSON.parse(JSON.stringify(g.req)), [["Brain A", "Speedy B", "Partner E"]]);
+  assert.equal(g.pts, 10000 * E.EVENT_K, "one of several amounts counts their average");
+  // Several times, in parts, stats, and FLOW points by level.
+  const [k] = E.eventsOf(br(["(2) Special Event \"THRICE\"", "\"PLAN: FLOW and Challenge W\"", "Occurs up to 3 times", "[1st Time]", "Guaranteed to occur early in Training", "Obtain \"3,000\" FLOW Points",
+    "[2nd Time]", "Kick Power increases by \"10.00G\"", "[3rd Time]", "Obtain \"7,000\" FLOW Points"]));
+  assert.equal(k.pts, 3000 + 7000 * E.EVENT_K);
+  assert.equal(k.st[5], 10e9 * E.EVENT_K);
+  const [r] = E.eventsOf(br(["(2) Special Event \"REPEAT\"", "\"PLAN: FLOW and Challenge W\"", "Occurs up to 5 times", "Obtain \"10,000\" FLOW Points"]));
+  assert.equal(r.pts, 5 * 10000 * E.EVENT_K);
+  const [lv] = E.eventsOf(br(["2) Special Event \"BY LEVEL\"", "\"PLAN: FLOW and Challenge W\"", "Guaranteed to occur early in Training", "Occurs up to 1 time", "Obtain FLOW Points based on Training Level", "Obtain \"2,000\" FLOW Points for every Lv.10, up to \"30,000\""]));
+  assert.deepEqual([...lv.pl], [2000, 30000]);
+  const [ch] = E.eventsOf(br(["2) Special Event \"CHAIN [Made Up]\"", "\"PLAN: FLOW and Challenge W\"", "Occurs up to 1 time", "The following effects are applied based on the number of players/cards in the formation with a Special Event of the same name:",
+    "[Formation Count: 1]", "Intelligence increases by \"10 billion\"", "Obtain \"3,000\" FLOW Points", "[Formation Count: 2]", "Obtain \"9,000\" FLOW Points"]));
+  assert.equal(ch.pts, 3000 * E.EVENT_K); assert.equal(ch.st[4], 10e9 * E.EVENT_K);
+  // An Ex card's guaranteed event with an Inspiration for one training that grows with the card's level.
+  const [x] = E.eventsOf(br(["1) Support Event \"EX #1-3\"", "- All stats increases by \"1 billion\"", "", "4) Special Event \"EX [Made Up]\"", "\"PLAN: FLOW and Challenge\"", "- Guaranteed to occur in the early stages of training",
+    "- Obtain \"5,000\" FLOW Points", "- Inspiration obtained", "　\"Dribbling Training Stats boost 100%\"", "[Training Level: Lv.65]", "- Inspiration changes", "　\"Dribbling Training Stats boost 200%\""]));
+  assert.equal(x.pts, 5000); assert.equal(x.dr, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(x.ins)), [[0, 100], [65, 200]]);
+  assert.equal(x.st, undefined, "a Support Event's stats aren't read as the Special Event's");
+});
+
+// Cards with Special Events, for the squad tests below.
+function eventFixture() {
+  const raw = fixture();
+  const ev = (name, mode, extra) => ["(2) Special Event \"" + name + "\"", ...(mode ? ["\"" + mode + "\""] : []), "Occurs up to 1 time", ...extra].join("<br>");
+  Object.assign(raw.supportCards, Object.fromEntries([
+    support(31, "Event One", [ab("Training Intelligence Boost Up", 80000)], { description: ev("SHARED", "PLAN: FLOW and Challenge W", ["Obtain \"50,000\" FLOW Points"]) }),
+    support(32, "Event Two", [ab("Training Intelligence Boost Up", 80000)], { description: ev("SHARED", "PLAN: FLOW and Challenge W", ["Obtain \"50,000\" FLOW Points"]) }),
+    support(33, "Ex Event", [ab("Lecture Rate Up", 4000)], { x: true, description: ["4) Special Event \"EX [Made Up]\"", "\"PLAN: FLOW and Challenge\"", "Guaranteed to occur early in Training", "Obtain \"5,000\" FLOW Points",
+      "Inspiration obtained \"Mental Imagery Training Stats boost 600%\""].join("<br>") }),
+  ]));
+  raw.owned["blpwcdb-owned-support-cards"].push(31, 32, 33);
+  return raw;
+}
+
+test("Special Events count only in their scenario, once per name, and the Ex card is picked with them", () => {
+  const d = E.compact(eventFixture());
+  const w = E.build(d, { mainId: "1", scenario: "PLAN: FLOW and Challenge W", friendLevel: 100, drill: "Mental Imagery Training" });
+  const shared = w.synergy.filter(s => s.nm === "SHARED");
+  assert.equal(shared.length, 1, "two cards with the same event count it once");
+  assert.ok(!w.synergy.some(s => s.nm === "EX [Made Up]"), "the Ex event names the other scenario");
+  assert.equal(w.extra.id, "17", "without its event, the other Ex card is better on its own");
+  // In PLAN: FLOW and Challenge the Ex card's guaranteed event (FLOW points and a 600% Mental Imagery Training boost) counts in full.
+  const p = E.build(d, { mainId: "1", scenario: "PLAN: FLOW and Challenge", friendLevel: 100, drill: "Mental Imagery Training" });
+  assert.equal(p.extra.id, "33");
+  const xe = p.synergy.find(s => s.nm === "EX [Made Up]");
+  assert.ok(xe && xe.g === 1 && xe.pct === 600 && xe.pts === 5000);
+  assert.equal(p.extraElsewhere.length, 0);
+  assert.ok(!p.synergy.some(s => s.nm === "SHARED"), "the shared event happens only in W");
+  // Its Inspiration only helps on its own training.
+  const ctxI = E.context(d, { mainId: "1", scenario: "PLAN: FLOW and Challenge", drill: "Mental Imagery Training" });
+  const ctxS = E.context(d, { mainId: "1", scenario: "PLAN: FLOW and Challenge", drill: "Ultra Shuttle Run" });
+  const ins = d.sups["33"].ev[0];
+  assert.ok(E.build(d, { mainId: "1", scenario: "PLAN: FLOW and Challenge", friendLevel: 100, drill: "Ultra Shuttle Run" }).synergy.find(s => s.nm === "EX [Made Up]").score
+    < xe.score, "the boost doesn't count on another training");
+  assert.ok(ins && ctxI && ctxS);
+  // When the Ex card is picked in W, the page can say why its event isn't counted.
+  const d2 = E.edit(d, "sups", "17", { own: false });
+  const w2 = E.build(d2, { mainId: "1", scenario: "PLAN: FLOW and Challenge W", friendLevel: 100 });
+  assert.equal(w2.extra.id, "33");
+  assert.deepEqual(JSON.parse(JSON.stringify(w2.extraElsewhere)), [{ nm: "EX [Made Up]", md: ["PLAN: FLOW and Challenge"] }]);
+});
+
+test("advisor events count by the advisor's level, with the best choice, at half", () => {
+  const raw = advisorFixture();
+  const tier = (minLevel, rewards) => ({ minLevel, rewards: rewards.map(([stats, flowPoints = 0]) => ({ stats, flowPoints })) });
+  raw.advisors["23"].chapters = [
+    { chapterLabel: "1-1", tiers: [tier(0, [[{ Intelligence: 1e9 }]]), tier(100, [[{ Intelligence: 2e9 }, 1000]])] },
+    { chapterLabel: null, tiers: [tier(0, [[{ Speed: 80 }], [{ Intelligence: 80 }]])] },
+  ];
+  const d = E.merge(E.merge(null, fixture()), raw);
+  assert.ok(Object.values(d.adv).every(a => Array.isArray(a.ch)), "every advisor carries its events");
+  const c = E.context(d, { mainId: "1", scenario: "PLAN: FLOW and Challenge W" });
+  const at = L => E.score(d.adv["23"], L, c, false).parts.find(p => p.kind === "EV");
+  assert.equal(at(50).stv[4], (1e9 + 80) * E.EVENT_K, "the base tier, and the Intelligence choice for an Intelligence character");
+  assert.equal(at(100).stv[4], (2e9 + 80) * E.EVENT_K);
+  assert.equal(at(100).fl, 1000 * E.EVENT_K);
+  const save = E.context(d, { mainId: "1", scenario: "SAVE BLUELOCK EX" });
+  assert.equal(E.score(d.adv["23"], 100, save, false).parts.find(p => p.kind === "EV").fl, 0, "FLOW points count only in PLAN: FLOW");
+  assert.match(E.describe(at(100)), /Intelligence \+1 billion/);
+});
+
+test("what you own exports and loads back, changes included", () => {
+  let d = E.merge(E.merge(null, fixture()), advisorFixture());
+  d = E.edit(d, "sups", "16", { own: false });
+  d = E.edit(d, "chars", "3", { level: 77 });
+  const out = JSON.parse(JSON.stringify(E.ownedExport(d, "2026-12-18T00:00:00Z")));
+  assert.equal(out.kind, "owned");
+  assert.ok(!out.owned["blpwcdb-owned-support-cards"].includes(16));
+  assert.deepEqual(out.owned["blpwcdb-card-levels"]["3"], [77, 0]);
+  assert.deepEqual(out.owned["blpwcdb-owned-advisors"], [21, 22, 23]);
+  assert.equal(out.cards.characters.find(c => c.id === 3).level, 77);
+  // Load it into a fresh copy of the cards: what you own and your levels come back.
+  const fresh = E.merge(E.merge(null, fixture()), advisorFixture());
+  const back = E.merge(fresh, out);
+  assert.deepEqual([...back.owned.sups], [...d.owned.sups]);
+  assert.deepEqual([...back.owned.chars], [...d.owned.chars]);
+  assert.equal(back.levels["3"], 77);
+  assert.ok(back.edited, "a later cards file keeps these");
+  assert.throws(() => E.merge(null, out), /cards file first/);
 });
