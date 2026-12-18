@@ -168,6 +168,39 @@ test("training cards count by the stats they train, at the card's level", () => 
   assert.equal(E.build(E.compact(fixture()), { mainId: "1", scenario: "SAVE BLUELOCK EX" }).players.length, 4);
 });
 
+test("the training you do every turn counts only its own abilities and ranks the training cards", () => {
+  // Each ability keeps the training it belongs to.
+  const ab = E.abilities({ 1: [{ name: "Dribbling Training Technical boost", value: 100 }, { name: "BLUE LOCK Man Shot Practice Limit Break: Level 12", value: 0 }, { name: "Mental Imagery Training Extra Bonus Grade 10", value: 500 }, { name: "Extra Bonus", value: 300 }] }).ab;
+  const dn = i => (i >= 0 ? E.DRILLS[i].name : "");
+  assert.deepEqual([...ab.map(([k, , , dr]) => `${k}:${dn(dr)}`)], ["D:Dribbling Training", "LB:Blue Lock Man Shot Practice", "EB:Mental Imagery Training", "EB:"]);
+  assert.match(E.describe({ kind: "D", s: 3, v: 1000, dr: 1 }), /^Dribbling Training boost Technical 10%/);
+
+  const raw = fixture();
+  raw.supportCards["12"].rawAbilities = { 1: [{ name: "Ultra Shuttle Run Speed boost", value: 300000 }], 100: [{ name: "Ultra Shuttle Run Speed boost", value: 600000 }] };
+  raw.characters["3"].linkedTrainingCards = [{ id: 1, name: "S", description: 'Increases Intelligence, Technical, and Stamina. Obtain "250%" of the Stats from regular Training Cards. Guaranteed to obtain a 2-turn Turn Extension.', grade: 4, unlockLevel: 0, groupId: 0, displayOrder: 0 }];
+  raw.supportCards["13"].trainingCards = [{ id: 2, name: "T", description: 'Increases Speed, Stamina, and Kick Power. Obtain "100%" of the Stats from regular Training Cards.', grade: 4, unlockLevel: 0, groupId: 0, displayOrder: 0 }];
+  const d = E.compact(raw);
+  const o = { mainId: "1", scenario: "SAVE BLUELOCK EX", friendLevel: 100 };
+  const sup12 = drill => E.score(d.sups["12"], 100, E.context(d, { mainId: "1", drill }), false).parts.filter(p => p.kind === "D").length;
+  assert.equal(sup12(""), 1, "mixing trainings counts every drill boost");
+  assert.equal(sup12("Ultra Shuttle Run"), 1);
+  assert.equal(sup12("Mental Imagery Training"), 0, "another training's drill boost doesn't count");
+  // Pick it for me: the main grows Intelligence 3x, so Mental Imagery Training.
+  const r = E.build(d, { ...o, drill: "auto" });
+  assert.equal(E.DRILLS[r.drill].name, "Mental Imagery Training");
+  assert.equal(r.drillAuto, true);
+  assert.equal(E.build(d, { ...o, drill: "mix" }).drill, -1);
+  // The squad's training cards, best first; one training only stats you don't chase isn't worth leaving your training for.
+  const plan = E.build(d, { ...o, drill: "Mental Imagery Training", w: [0, 1, 0, 0, 1, 0] }).tcPlan;
+  assert.ok(plan.length >= 1);
+  for (let i = 1; i < plan.length; i++) assert.ok(plan[i].v <= plan[i - 1].v);
+  const t3 = plan.find(t => t.id === "3"), t13 = plan.find(t => t.id === "13");
+  assert.ok(t3 && t13, "both cards' holders are in the squad");
+  assert.equal(t3.click, true, "trains Intelligence at 250% with extra turns");
+  assert.equal(t13.click, false, "trains only stats this goal doesn't chase");
+  assert.equal(plan[0].id, "3");
+});
+
 test("a card's level changes its value", () => {
   const d = E.compact(fixture());
   const c = E.context(d, { mainId: "1" });
