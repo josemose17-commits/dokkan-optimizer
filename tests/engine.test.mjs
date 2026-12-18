@@ -100,6 +100,31 @@ test("it fills every slot, favours the stat the character grows best and never r
   assert.equal(r.friend.id, "8");
 });
 
+test("backup friends are other characters, and Can't borrow re-picks the friend", () => {
+  const d = E.compact(fixture());
+  const o = { mainId: "1", scenario: "SAVE BLUELOCK EX", friendLevel: 100 };
+  const r = E.build(d, o);
+  assert.ok(r.friendBackups.length >= 2);
+  const persons = r.friendBackups.map(q => q.friend.person);
+  assert.equal(new Set([r.friend.person, ...persons]).size, persons.length + 1, "each backup is a different character");
+  for (let i = 0; i < r.friendBackups.length; i++) {
+    const q = r.friendBackups[i];
+    assert.ok(q.total <= r.total + 1e-9 && Math.abs(q.drop - (r.total - q.total)) < 1e-9);
+    if (i) assert.ok(q.total <= r.friendBackups[i - 1].total + 1e-9, "best backup first");
+    // The squad around a backup never repeats a character.
+    const all = [d.chars["1"].n, ...q.players.map(p => p.person), q.friend.person];
+    assert.equal(new Set(all).size, all.length);
+  }
+  // Saying you can't borrow the pick gives the first backup, with the same total.
+  const n = E.build(d, { ...o, noBorrow: [r.friend.person] });
+  assert.equal(n.friend.person, r.friendBackups[0].friend.person);
+  assert.ok(Math.abs(n.total - r.friendBackups[0].total) < 1e-9);
+  assert.ok(!n.friendBackups.some(q => q.friend.person === r.friend.person));
+  // A backup whose character was a support player swaps that player out.
+  const freed = r.friendBackups.find(q => r.players.some(p => p.person === q.friend.person));
+  if (freed) assert.ok(freed.changes.players.drop.some(p => p.person === freed.friend.person));
+});
+
 test("a card's level changes its value", () => {
   const d = E.compact(fixture());
   const c = E.context(d, { mainId: "1" });
