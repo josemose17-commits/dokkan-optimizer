@@ -199,7 +199,7 @@ footer{color:var(--muted);font-size:.9rem;padding:4px 2px}
       <li><b>Training cards:</b> the Special Training cards each support player, friend, support card and Ex card brings, read from their descriptions in your file: the stats each one raises, its size (such as "200% of a regular Training Card"), the level it unlocks at, guaranteed turn extensions and FLOW points. Each card's tiers count only the highest one unlocked, as bluelockdb's card pages show them. A card counts its size times how much of what you're chasing it trains, against the biggest training card in the file. Older cards that say "20x a Gold Training Card" count as 200%; Card Union cards count half, once-a-run cards a third, and each guaranteed extra turn like half a regular training. Condition, Extra Bonus stages and skill chances on training cards aren't counted.</li>
       <li><b>Training you do every turn:</b> your file names five trainings in their own abilities (drill boosts, drill Extra Bonus, drill Special Training rates and drill Limit Breaks): Blue Lock Man Shot Practice (Kick Power), Dribbling Training (Technical), Exercise Machine (Physical and Stamina), Mental Imagery Training (Intelligence) and Ultra Shuttle Run (Speed), with the stats their drill boosts raise. If you do the same one every turn, only that training's own abilities count. "Pick it for me" chooses the one whose stats you're chasing most. "I mix trainings" counts them all.</li>
       <li><b>Training cards to click:</b> the training cards your squad brings, at each card's level, ranked by the stats you're chasing that each one trains times its size, plus half a turn's worth for each guaranteed extra turn. A Card Union or once-a-run card ranks by what it gives when it does show up. One is worth leaving your training for if it beats a normal turn there, counted as one regular card on that training's stats (an estimate).</li>
-      <li><b>Special Events:</b> a support card whose event needs certain Training Players (such as Reo or Nagi) earns its FLOW points only when one of them is in the squad, so the builder tries squads that include them.</li>
+      <li><b>Special Events:</b> a support card whose event needs certain Training Players (such as Reo or Nagi) can earn its FLOW points only when one of them is in the squad, so the builder tries squads that include them. Only your own support players (or the character you train) count, not the borrowed friend, since it isn't clear the friend does. The event occurs at most once a run and isn't guaranteed, so it counts half (an estimate).</li>
       <li><b>My cards:</b> what you own and your levels come from your file at first; anything you change in My cards replaces it, and a file you load later adds its cards to the saved ones and keeps your changes for cards you already had. A file with only a few cards is put on the same stat scale as your saved cards.</li>
       <li><b>Search:</b> it tries every set of 4 from your best 8 support cards (plus, in PLAN: FLOW, up to 4 more with a Special Event) with the best card of each of your top 12 friend characters and fills the support players best-first, then keeps the highest total.</li>
     </ul>
@@ -312,6 +312,7 @@ const ENGINE = (() => {
   const UNION_K = 0.5;  // estimate: a Card Union card only shows up during a Card Union
   const ONCE_K = 1 / 3; // estimate: a card that appears only once counts a third, as if other cards show up about 3 times a run
   const TURN_K = 0.5;   // estimate: each guaranteed extra turn counts like half a regular training (extensions can overlap)
+  const EVENT_K = 0.5;  // estimate: a Special Event "occurs up to 1 time" and isn't guaranteed, so its FLOW points count half
   function trainingCards(list) {
     list = Array.isArray(list) ? list : [];
     const txt = t => (t && typeof t.description === "string" && !t.description.startsWith("$") ? t.description : "");
@@ -606,11 +607,13 @@ const ENGINE = (() => {
       for (const p of owned) { if (out.length >= SLOTS.players) break; if (!used.has(p.person)) { out.push(p); used.add(p.person); } }
       return out;
     };
+    // A Special Event needs one of its Training Players among your support players (or the character you train;
+    // the borrowed friend isn't counted, to be safe). It occurs at most once and isn't guaranteed, so it counts half.
     const synergy = (sups, persons) => {
       if (!ctx.flow) return [];
       const out = [];
       for (const s of sups) if (s.need && s.need.pts && s.need.names.some(n => persons.has(n)))
-        out.push({ id: s.id, names: s.need.names, pts: s.need.pts, score: (ctx.k.FLOW || 0) * s.need.pts / (data.norm.FS || s.need.pts) });
+        out.push({ id: s.id, names: s.need.names, pts: s.need.pts, score: EVENT_K * (ctx.k.FLOW || 0) * s.need.pts / (data.norm.FS || s.need.pts) });
       return out;
     };
 
@@ -630,7 +633,7 @@ const ENGINE = (() => {
         for (const a of advs.slice(0, 2)) if (a.person !== mainPerson && !(f && f.person === a.person)) tries.push(pickPlayers([...ex, a.person], null));
         for (const players of tries) {
           const persons = new Set([mainPerson, ...players.map(p => p.person), ...(f ? [f.person] : [])]);
-          const syn = synergy(sups, persons);
+          const syn = synergy(sups, new Set([mainPerson, ...players.map(p => p.person)]));
           const advisor = pickAdvisor(persons);
           const total = players.reduce((a, p) => a + p.score, 0) + (f ? f.score : 0) + sups.reduce((a, s) => a + s.score, 0) + (extra ? extra.score : 0) + (advisor ? advisor.score : 0) + syn.reduce((a, s) => a + s.score, 0);
           const sq = { total, players, friend: f, sups, extra, advisor, synergy: syn };
@@ -1145,7 +1148,7 @@ const ENGINE = (() => {
     }
   }
 
-  return { VERSION: 4, STATS, SLOTS, KINDS, DEFAULT_K, GOLD_REG, UNION_K, ONCE_K, TURN_K, DRILLS, trainingCards, activeTC, FLOW_MODES, APT, ROLES, ROLE_W, SHAPES5, FORMATIONS, POS_ROLE, LINK_K, SKILL_K, CAP_K, CARRY_W, roleWeights, roleLabel, cardLevel, statsAt, goalWeights, roleInTeam, classify, abilities, needsOf, compact, compactAdvisors, merge, edit, abilitiesAt, growth, context, score, build, describe, team };
+  return { VERSION: 4, STATS, SLOTS, KINDS, DEFAULT_K, GOLD_REG, UNION_K, ONCE_K, TURN_K, EVENT_K, DRILLS, trainingCards, activeTC, FLOW_MODES, APT, ROLES, ROLE_W, SHAPES5, FORMATIONS, POS_ROLE, LINK_K, SKILL_K, CAP_K, CARRY_W, roleWeights, roleLabel, cardLevel, statsAt, goalWeights, roleInTeam, classify, abilities, needsOf, compact, compactAdvisors, merge, edit, abilitiesAt, growth, context, score, build, describe, team };
 })();
 </script>
 
@@ -1310,7 +1313,10 @@ const ENGINE = (() => {
     h += `<h3>Ex card</h3>` + (r.extra ? pick(sname(r.extra.id), r.extra) : `<p class="muted">You don't own an Ex card in this file.</p>`);
     h += `<h3>Advisor</h3>` + (r.advisor ? pick(`${data.adv[r.advisor.id].n} ${data.adv[r.advisor.id].t}`, r.advisor) : r.hasAdvisors ? `<p class="muted small">None of your advisors can join (each is already in the squad as a player).</p>` : `<p class="muted small">Not scored yet: load your bluelockdb advisors file above.</p>`);
     h += tcPlanHtml(r);
-    if (r.synergy.length) h += `<h3>Special Events this squad triggers</h3><ul>${r.synergy.map(s => `<li><b>${esc(sname(s.id))}</b>: ${esc(s.names.join(" or "))} is in the squad, so its event gives ${s.pts.toLocaleString("en-US")} FLOW points (+${pts(s.score)}).</li>`).join("")}</ul>`;
+    if (r.synergy.length) h += `<h3>Special Events this squad can trigger</h3><ul>${r.synergy.map(s => {
+      const who = s.names.filter(n => r.players.some(p => p.person === n) || data.chars[prefs.mainId].n === n);
+      return `<li><b>${esc(sname(s.id))}</b>: ${esc(who.join(" and "))} ${who.length > 1 ? "are" : "is"} one of your support players, so its event can give ${s.pts.toLocaleString("en-US")} FLOW points, at most once a run. It isn't guaranteed, so it counts half (+${pts(s.score)}).</li>`;
+    }).join("")}</ul>`;
     const ups = [...r.upgrades.sups.map(s => [sname(s.id), s.gain]), ...r.upgrades.chars.map(c => [cname(c.id), c.gain]), ...(r.upgrades.advs || []).map(a => [`${data.adv[a.id].n} ${data.adv[a.id].t} (advisor)`, a.gain])].sort((a, b) => b[1] - a[1]);
     h += `<h3>Worth getting</h3>` + (ups.length ? `<ul>${ups.map(([n, gain]) => `<li>${esc(n)} <span class="muted">+${pts(gain)} at Lv 50</span></li>`).join("")}</ul>` : `<p class="muted small">No card you're missing would beat this squad at Lv 50.</p>`);
     $("result").innerHTML = h;

@@ -215,6 +215,16 @@ test("FLOW counts only in PLAN: FLOW, and a Special Event pulls in the player it
   assert.ok(flow.players.some(p => d.chars[p.id].n === "Partner E"));
   const other = E.build(d, { mainId: "1", scenario: "SAVE BLUELOCK EX", friendLevel: 100, k: { FLOW: 5 } });
   assert.equal(other.synergy.length, 0);
+  // It isn't guaranteed, so it counts half; and a borrowed friend doesn't switch it on.
+  assert.ok(Math.abs(flow.synergy[0].score - E.EVENT_K * 5 * 15000 / d.norm.FS) < 1e-9);
+  const raw = fixture();
+  raw.owned["blpwcdb-owned-cards"] = raw.owned["blpwcdb-owned-cards"].filter(id => id !== 6);
+  const noE = E.compact(raw);
+  const others = [...new Set(Object.values(noE.chars).map(c => c.n))].filter(n => n !== "Partner E");
+  const f = E.build(noE, { mainId: "1", scenario: "PLAN: FLOW and Challenge W", friendLevel: 100, k: { FLOW: 5 }, noBorrow: others });
+  assert.equal(f.friend.person, "Partner E");
+  assert.ok(f.sups.some(s => s.id === "15"));
+  assert.equal(f.synergy.length, 0, "the friend alone doesn't switch the event on");
 });
 
 test("stat weights change the picks", () => {
