@@ -141,6 +141,12 @@ test("training cards are read from their descriptions", () => {
   assert.equal(d.m, 10); assert.equal(d.once, 1); assert.equal(d.fl, 10000);
   assert.equal(e.cu, 1); assert.equal(e.g, 7);
   assert.deepEqual([...f.st], [0, 1, 5], "a missing description borrows the same-named card's"); assert.equal(f.u, 80);
+  // The training it's on is its first-listed stat's.
+  const tn = x => E.DRILLS[x.tr].name;
+  assert.equal(tn(a), "Ultra Shuttle Run");
+  assert.equal(tn(b), "Blue Lock Man Shot Practice");
+  assert.equal(tn(c), "Dribbling Training", "Technique first, even though it also trains Intelligence");
+  assert.equal(tn(e), "Mental Imagery Training");
   // Only unlocked cards count, and only the highest unlocked tier of a group.
   const tiers = [{ u: 0, g: 5, o: 1, st: [1], m: 2.5 }, { u: 70, g: 5, o: 2, st: [1], m: 3.5 }, { u: 90, g: 5, o: 3, st: [1], m: 4.5 }, { u: 100, g: 0, o: 0, st: [2], m: 2 }];
   assert.deepEqual([...E.activeTC(tiers, 80).map(t => t.m)], [3.5]);
@@ -199,6 +205,10 @@ test("the training you do every turn counts only its own abilities and ranks the
   assert.equal(t3.click, true, "trains Intelligence at 250% with extra turns");
   assert.equal(t13.click, false, "trains only stats this goal doesn't chase");
   assert.equal(plan[0].id, "3");
+  // Card 3 lists Intelligence first, so it's on Mental Imagery Training: the one you do anyway.
+  assert.equal(E.DRILLS[t3.tr].name, "Mental Imagery Training");
+  assert.equal(t3.yours, true);
+  assert.equal(t13.yours, false);
 });
 
 test("a card's level changes its value", () => {

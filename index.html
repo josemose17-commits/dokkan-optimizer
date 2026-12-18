@@ -198,6 +198,7 @@ footer{color:var(--muted);font-size:.9rem;padding:4px 2px}
       <li><b>Abilities:</b> every one counts: Training, Drill and Constant boosts, growth rate up, Special Lecture Bonus, Training Bonus, Lecture and Special Training rates, Extra Bonus, Skill Level Up and drill Limit Breaks. FLOW points count only in the PLAN: FLOW scenarios, where FLOW powers the CHALLENGE bonuses (Boostroom guide).</li>
       <li><b>Training cards:</b> the Special Training cards each support player, friend, support card and Ex card brings, read from their descriptions in your file: the stats each one raises, its size (such as "200% of a regular Training Card"), the level it unlocks at, guaranteed turn extensions and FLOW points. Each card's tiers count only the highest one unlocked, as bluelockdb's card pages show them. A card counts its size times how much of what you're chasing it trains, against the biggest training card in the file. Older cards that say "20x a Gold Training Card" count as 200%; Card Union cards count half, once-a-run cards a third, and each guaranteed extra turn like half a regular training. Condition, Extra Bonus stages and skill chances on training cards aren't counted.</li>
       <li><b>Training you do every turn:</b> your file names five trainings in their own abilities (drill boosts, drill Extra Bonus, drill Special Training rates and drill Limit Breaks): Blue Lock Man Shot Practice (Kick Power), Dribbling Training (Technical), Exercise Machine (Physical and Stamina), Mental Imagery Training (Intelligence) and Ultra Shuttle Run (Speed), with the stats their drill boosts raise. If you do the same one every turn, only that training's own abilities count. "Pick it for me" chooses the one whose stats you're chasing most. "I mix trainings" counts them all.</li>
+      <li><b>Which training a card is on:</b> the first stat its description lists (Kick Power: Blue Lock Man Shot Practice; Technical: Dribbling Training; Physical: Exercise Machine; Intelligence: Mental Imagery Training; Speed: Ultra Shuttle Run). Every card in the file that names its training (Long Range Shot Practice, Rondo Training, Harness Training, Positive Thinking and Sprint Dash switch to those five) agrees with this.</li>
       <li><b>Training cards to click:</b> the training cards your squad brings, at each card's level, ranked by the stats you're chasing that each one trains times its size, plus half a turn's worth for each guaranteed extra turn. A Card Union or once-a-run card ranks by what it gives when it does show up. One is worth leaving your training for if it beats a normal turn there, counted as one regular card on that training's stats (an estimate).</li>
       <li><b>Special Events:</b> a support card whose event needs certain Training Players (such as Reo or Nagi) can earn its FLOW points only when one of them is in the squad, so the builder tries squads that include them. Only your own support players (or the character you train) count, not the borrowed friend, since it isn't clear the friend does. The event occurs at most once a run and isn't guaranteed, so it counts half (an estimate).</li>
       <li><b>My cards:</b> what you own and your levels come from your file at first; anything you change in My cards replaces it, and a file you load later adds its cards to the saved ones and keeps your changes for cards you already had. A file with only a few cards is put on the same stat scale as your saved cards.</li>
@@ -324,13 +325,16 @@ const ENGINE = (() => {
       const first = d.split(/\.(?:\s|$)/)[0];
       const st = [...new Set(TC_STAT.filter(([w]) => first.includes(w)).map(([, i]) => i))].sort((a, b) => a - b);
       if (!st.length) return null;
+      // The training it shows up on: the first stat it lists (every card that names its training agrees).
+      const lead = TC_STAT.map(([w, i]) => [first.indexOf(w), i]).filter(([at]) => at >= 0).sort((a, b) => a[0] - b[0])[0][1];
+      const tr = DRILLS.findIndex(x => x.st.includes(lead));
       let m = 1, x;
       if ((x = d.match(/(\d[\d,]*)%["']?[^.%]{0,40}?stat/i))) m = num(x[1].replace(/,/g, "")) / 100;
       else if ((x = d.match(/(\d+)x\s+(?:the\s+)?stat/i))) m = num(x[1]) * GOLD_REG;
       const tn = d.split(/\.\s/).filter(z => /guarantee/i.test(z) && /extension/i.test(z))
         .map(z => { const y = z.match(/(\d+)[- ]turn/i); return y ? num(y[1]) : 0; }).reduce((a, b) => Math.max(a, b), 0);
       const fl = (x = d.match(/"?(\d[\d,]*)"?\s*FLOW Points/i)) ? num(x[1].replace(/,/g, "")) : 0;
-      return { u: num(t.unlockLevel), g: num(t.groupId), o: num(t.displayOrder), st, m, tn, fl, cu: /Card Union/i.test(d) ? 1 : 0, once: /appear once/i.test(d) ? 1 : 0 };
+      return { u: num(t.unlockLevel), g: num(t.groupId), o: num(t.displayOrder), st, m, tn, fl, cu: /Card Union/i.test(d) ? 1 : 0, once: /appear once/i.test(d) ? 1 : 0, tr };
     }).filter(Boolean);
   }
   // The training cards in play at a level: every unlocked single card, and the highest unlocked tier of each group
@@ -675,7 +679,8 @@ const ENGINE = (() => {
       ...(best.extra ? [["sups", best.extra]] : []), ...(best.advisor ? [["adv", best.advisor]] : [])];
     const tcPlan = members.flatMap(([book, m]) => activeTC(data[book][m.id].tc, m.level).map(t => {
       const v = (t.m + TURN_K * t.tn) * t.st.reduce((a, s) => a + ctx.rel[s], 0);
-      return { book, id: m.id, st: t.st, m: t.m, tn: t.tn, fl: ctx.flow ? t.fl : 0, cu: t.cu, once: t.once, v, x: v / (turn || 1), click: v > turn + 1e-9 };
+      const tr = t.tr === undefined ? -1 : t.tr; // -1: saved before trainings were read
+      return { book, id: m.id, st: t.st, m: t.m, tn: t.tn, fl: ctx.flow ? t.fl : 0, cu: t.cu, once: t.once, tr, yours: ctx.drill >= 0 && tr === ctx.drill, v, x: v / (turn || 1), click: v > turn + 1e-9 };
     })).sort((a, b) => b.v - a.v || b.fl - a.fl);
     return { ...best, friendBackups, tcPlan, drill: ctx.drill, drillAuto: ctx.drillAuto, hasAdvisors: !!data.adv, ctx: { level: ctx.level, g: ctx.g, share: ctx.share, rel: ctx.rel, mode: ctx.mode, flow: ctx.flow }, upgrades: { sups: supUps, chars: charUps, advs: advUps } };
   }
@@ -1202,7 +1207,7 @@ const ENGINE = (() => {
     $("main").value = prefs.mainId;
     $("scenario").innerHTML = SCENARIOS.map(s => `<option>${esc(s)}</option>`).join("");
     $("scenario").value = SCENARIOS.includes(prefs.scenario) ? prefs.scenario : SCENARIOS[0];
-    $("drill").innerHTML = [`<option value="auto">Pick it for me</option>`, ...E.DRILLS.map(d => `<option>${esc(d.name)}</option>`), `<option value="mix">I mix trainings</option>`].join("");
+    $("drill").innerHTML = [`<option value="auto">Pick it for me</option>`, ...E.DRILLS.map(d => `<option value="${esc(d.name)}">${esc(drillLabel(d))}</option>`), `<option value="mix">I mix trainings</option>`].join("");
     $("drill").value = prefs.drill === "mix" || E.DRILLS.some(d => d.name === prefs.drill) ? prefs.drill : "auto";
     $("flv").value = prefs.friendLevel;
     $("weights").innerHTML = E.STATS.map((s, i) => `<div><label for="w${i}">${s}</label><input id="w${i}" data-w="${i}" type="number" inputmode="decimal" min="0" max="5" step="0.5" value="${esc(prefs.w[i])}"></div>`).join("");
@@ -1263,22 +1268,34 @@ const ENGINE = (() => {
     if (c.advisor !== undefined) out.push(c.advisor ? `advisor ${data.adv[c.advisor.id].n} ${data.adv[c.advisor.id].t}` : "no advisor");
     return out.length ? `Also change: ${out.join("; ")}.` : "The rest of the squad stays the same.";
   }
+  const drillLabel = d => `${d.st.map(i => E.STATS[i]).join(" + ")}: ${d.name}`;
   function drillLine(r) {
     if (r.drill < 0) return `<p class="small"><b>Training:</b> you mix trainings, so every training's own abilities count.</p>`;
     const d = E.DRILLS[r.drill];
     const why = r.drillAuto ? ` It trains ${d.st.map(i => E.STATS[i]).join(" and ")}, ${d.st.length > 1 ? "the stats" : "the stat"} you're chasing most.` : "";
-    return `<p class="small"><b>Do ${esc(d.name)} every turn.</b>${esc(why)} Abilities for the other trainings don't count.</p>`;
+    return `<p class="small"><b>Do the ${esc(d.st.map(i => E.STATS[i]).join(" + "))} training (${esc(d.name)}) every turn.</b>${esc(why)} Abilities for the other trainings don't count.</p>`;
   }
   function tcPlanHtml(r) {
     if (!r.tcPlan.length) return "";
     const owner = t => t.book === "chars" ? cname(t.id) : t.book === "sups" ? sname(t.id) : `${data.adv[t.id].n} ${data.adv[t.id].t}`;
     const top = r.tcPlan[0].v || 1;
-    const line = t => `<li><b>${esc(owner(t))}</b> <span class="muted">${Math.round(t.v / top * 100)}</span><br><span class="small">${esc(E.describe({ kind: "TC", v: t.m, st: t.st, tn: t.tn, cu: t.cu, once: t.once }).replace(/^Training card: /, ""))}${t.fl ? ` · ${t.fl.toLocaleString("en-US")} FLOW points` : ""}</span></li>`;
-    const go = r.tcPlan.filter(t => t.click), stay = r.tcPlan.filter(t => !t.click);
-    const usual = r.drill >= 0 ? E.DRILLS[r.drill].name : "a normal training";
-    let h = `<h3>Training cards to click</h3><p class="muted small">When one of these shows up, click it instead of ${esc(usual)}. If two show up, take the one higher on the list. The number is its priority (100 = the best).</p>`;
-    if (go.length) h += `<ol class="tcplan">${go.map(line).join("")}</ol>`;
-    if (stay.length) h += `<p class="small">Not worth leaving ${esc(usual)} for (they train stats you don't chase):</p><ul class="tcplan">${stay.map(line).join("")}</ul>`;
+    const where = t => t.tr >= 0 ? `<b>${esc(E.STATS[E.DRILLS[t.tr].st[0]])} training</b> (${esc(E.DRILLS[t.tr].name)}) · ` : "";
+    const line = t => `<li><b>${esc(owner(t))}</b> <span class="muted">${Math.round(t.v / top * 100)}</span><br><span class="small">${where(t)}trains ${esc(E.describe({ kind: "TC", v: t.m, st: t.st, tn: t.tn, cu: t.cu, once: t.once }).replace(/^Training card: /, ""))}${t.fl ? ` · ${t.fl.toLocaleString("en-US")} FLOW points` : ""}</span></li>`;
+    let h = `<h3>Training cards to click</h3>`;
+    if (r.drill < 0 || r.tcPlan.some(t => t.tr < 0)) {
+      const go = r.tcPlan.filter(t => t.click), stay = r.tcPlan.filter(t => !t.click);
+      h += `<p class="muted small">When one of these shows up, click the training it's on. If two show up, take the one higher on the list. The number is its priority (100 = the best).</p>`;
+      if (go.length) h += `<ol class="tcplan">${go.map(line).join("")}</ol>`;
+      if (stay.length) h += `<p class="small">Not worth it (they train stats you don't chase):</p><ul class="tcplan">${stay.map(line).join("")}</ul>`;
+      return h;
+    }
+    const d = E.DRILLS[r.drill];
+    const yours = r.tcPlan.filter(t => t.yours), go = r.tcPlan.filter(t => !t.yours && t.click), stay = r.tcPlan.filter(t => !t.yours && !t.click);
+    h += `<p class="muted small">Each training card shows up on one training. The number is its priority (100 = the best).</p>`;
+    h += `<p class="small"><b>Switch to another training</b> when one of these is on it, best first. If none are showing, do your ${esc(E.STATS[d.st[0]])} training.</p>`
+      + (go.length ? `<ol class="tcplan">${go.map(line).join("")}</ol>` : `<p class="muted small">None: every card worth having is on your training.</p>`);
+    if (yours.length) h += `<p class="small"><b>On your ${esc(E.STATS[d.st[0]])} training</b> (you click these anyway):</p><ul class="tcplan">${yours.map(line).join("")}</ul>`;
+    if (stay.length) h += `<p class="small"><b>Not worth switching for</b> (they train stats you don't chase):</p><ul class="tcplan">${stay.map(line).join("")}</ul>`;
     return h;
   }
   function friendHtml(r) {
@@ -1301,10 +1318,10 @@ const ENGINE = (() => {
     catch (e) { $("result").innerHTML = `<p>${esc(e.message)}</p>`; return; }
     drawChase(r.ctx.rel);
     // Saved data from before training cards and each drill's abilities were read needs the file once more.
-    const noTC = !Object.values(data.chars).some(c => c.tc) || !Object.values(data.chars).some(c => c.ab.some(a => a.length > 3));
+    const noTC = !Object.values(data.chars).some(c => c.tc) || !Object.values(data.chars).some(c => c.ab.some(a => a.length > 3)) || Object.values(data.chars).some(c => (c.tc || []).some(t => t.tr === undefined));
     const g = r.ctx.g.map((x, i) => `${E.STATS[i]} ${x.toFixed(2)}×`).join(", ");
     let h = `<p><span class="total">${pts(r.total)}</span> <span class="muted">points</span></p>`;
-    if (noTC) h += `<p class="small"><b>Training cards and each training's own abilities aren't counted yet.</b> Load your bluelockdb file once more to add them; your saved cards, levels and changes stay.</p>`;
+    if (noTC) h += `<p class="small"><b>Load your bluelockdb file once more</b> so training cards, which training each one is on, and each training's own abilities all count. Your saved cards, levels and changes stay.</p>`;
     h += drillLine(r);
     h += `<p class="muted small">${esc(cname(prefs.mainId))} at Lv ${r.ctx.level} grows ${esc(g)}.</p>`;
     h += `<h3>Support players</h3>` + (r.players.length ? r.players.map(p => pick(cname(p.id), p)).join("") : `<p class="muted">None of your characters can fill this.</p>`);
