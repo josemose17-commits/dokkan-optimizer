@@ -270,6 +270,33 @@ test("two 5v5 teams share no card, and no character unless allowed", () => {
   assert.ok([...l.rows, ...l.second.rows].some(x => x.id === lockedId));
 });
 
+test("you can change what you own and your levels, and a newer file keeps those changes", () => {
+  let d = E.compact(fixture());
+  assert.ok(!d.owned.chars.includes("8"));
+  d = E.edit(d, "chars", "8", { own: true, level: 120 });
+  assert.ok(d.owned.chars.includes("8"));
+  assert.equal(d.levels["8"], 120);
+  assert.ok(d.edited);
+  d = E.edit(d, "chars", "3", { own: false });
+  assert.ok(!d.owned.chars.includes("3"));
+  d = E.edit(d, "sups", "11", { level: 999 });
+  assert.equal(d.levels["11"], 150, "levels stop at the card's max");
+  assert.equal(E.edit(d, "chars", "nope", { own: true }), d);
+  // The higher level changes what a card is worth.
+  const ctx = E.context(d, { mainId: "1" });
+  assert.ok(E.score(d.chars["8"], 120, ctx, true).total >= E.score(d.chars["8"], 1, ctx, true).total);
+  assert.ok(E.abilitiesAt(d.sups["11"], 100).some(x => x.kind === "T"));
+  // Loading the file again keeps your changes; a card the old file didn't have comes from the new one.
+  const f = fixture();
+  f.characters["30"] = f.characters["8"]; f.owned["blpwcdb-owned-cards"].push(30);
+  const m = E.merge(d, f);
+  assert.ok(m.owned.chars.includes("8") && !m.owned.chars.includes("3") && m.owned.chars.includes("30"));
+  assert.equal(m.levels["8"], 120);
+  // Without changes on the page, the file wins as before.
+  const plain = E.merge(E.compact(fixture()), fixture());
+  assert.ok(plain.owned.chars.includes("3"));
+});
+
 // Advisors: a separate made-up export.
 function advisorFixture() {
   const vals = (start, end) => Array.from({ length: 150 }, (_, i) => Math.round(start + ((end - start) * i) / 149));
