@@ -238,8 +238,8 @@ test("each position's stat mix can be changed", () => {
   const d = E.compact(teamFixture());
   assert.deepEqual([...E.roleWeights().FW], [...E.ROLE_W.FW]);
   // Make FW all about Speed: the fastest card (3) becomes the forward.
-  const r = E.team(d, { mode: 5, kLink: 0, kSkill: 0, formation: "1-2-2", roleW: { FW: [0, 1, 0, 0, 0, 0] } });
-  assert.equal(r.rows.find(x => x.role === "FW").id, "3");
+  const r = E.team(d, { mode: 5, kLink: 0, kSkill: 0, kCap: 0, formation: "1-2-2", roleW: { FW: [0, 1, 0, 0, 0, 0] } });
+  assert.ok(r.rows.some(x => x.id === "3" && x.role === "FW"));
   assert.match(E.roleLabel("FW"), /^FW: Kick Power/);
 });
 
@@ -319,6 +319,37 @@ test("a file with only a few cards adds them, on the same scale, without droppin
   assert.notEqual(m.chars["40"].cv, m.chars["1"].cv);
   assert.ok(E.statsAt(m, "1", 150)[0] > E.statsAt(m, "1", 1)[0], "old curves still work");
   assert.ok(E.team(m, { mode: 5 }).rows.length === 5);
+});
+
+test("the captain is the best ball carrier who isn't a DF, goes first, and can be picked", () => {
+  const d = E.compact(teamFixture());
+  const r = E.team(d, { mode: 5, kLink: 0, kSkill: 0 });
+  const cap = r.rows.filter(x => x.captain);
+  assert.equal(cap.length, 1);
+  assert.equal(r.rows[0].captain, true, "captain is listed first (leftmost)");
+  assert.notEqual(cap[0].role, "DF");
+  assert.equal(r.captain, cap[0].id);
+  assert.ok(r.capPts > 0);
+  // It's the best carrier (half Speed/Physical/Technical, half Kick Power) among the non-DF players.
+  const carry = id => { const S = E.statsAt(d, id, E.cardLevel(d, id).level); return E.CARRY_W.reduce((a, w, k) => a + w * S[k], 0); };
+  for (const x of r.rows) if (x.role !== "DF") assert.ok(carry(cap[0].id) >= carry(x.id));
+  // Picking a captain yourself.
+  const other = r.rows.find(x => !x.captain).id;
+  const p = E.team(d, { mode: 5, kLink: 0, kSkill: 0, captain: other, lock: [other] });
+  assert.equal(p.captain, other);
+  assert.equal(p.rows[0].id, other);
+  // A picked captain who isn't in the best team is put in it, without locking.
+  const bench = d.owned.chars.find(id => !r.ids.includes(id));
+  assert.ok(bench, "fixture has a card left out of the best team");
+  const q = E.team(d, { mode: 5, kLink: 0, kSkill: 0, captain: bench });
+  assert.ok(q.ids.includes(bench));
+  assert.equal(q.captain, bench);
+  // Without captain points the captain still shows but adds nothing.
+  assert.equal(E.team(d, { mode: 5, kCap: 0 }).capPts, 0);
+  // 10v10 has a captain too, and a saved team's first card is its captain.
+  const t = E.team(d, { mode: 10, formation: "4-3-3" });
+  assert.equal(t.rows.filter(x => x.captain).length, 1);
+  assert.equal(r.saved[0].captain, "1");
 });
 
 // Advisors: a separate made-up export.

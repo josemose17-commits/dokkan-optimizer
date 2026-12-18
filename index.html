@@ -65,7 +65,8 @@ button{min-height:44px;border-radius:10px;border:1px solid var(--line);backgroun
 .bar{height:12px;border-radius:6px;background:var(--soft);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--acc);border-radius:6px}
 .pos{display:inline-block;min-width:3.2em;font:700 .85rem var(--display);color:var(--muted)}
-.acts{display:flex;gap:8px;margin-top:6px}
+.acts{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+.cap{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;background:var(--acc);color:var(--onacc);font:700 .75rem var(--display);vertical-align:middle}
 .acts button{min-height:36px;padding:4px 12px;font-size:.9rem}
 .acts button[aria-pressed=true]{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
 [hidden]{display:none!important}
@@ -168,8 +169,9 @@ footer{color:var(--muted);font-size:.9rem;padding:4px 2px}
       <div><label for="formation" id="formlabel">Formation</label><select id="formation"></select></div>
       <div><label for="kskill">How much each card's own skills count</label><input id="kskill" type="number" inputmode="decimal" min="0" max="3" step="0.05"></div>
       <div><label for="klink">How much each link skill counts</label><input id="klink" type="number" inputmode="decimal" min="0" max="3" step="0.05"></div>
+      <div><label for="kcap">How much the captain counts</label><input id="kcap" type="number" inputmode="decimal" min="0" max="3" step="0.05"></div>
     </div>
-    <p class="muted small" style="margin-top:8px">The best card in your file for a position, at max level, is 10 points (×1.2 with an S rating), so levelling up only adds points. Skills add their strength × trigger chance × the weights above (0.025 and 0.05 are estimates, kept low because stats work in every play and skills only trigger now and then). Raise them if skills win your matches.</p>
+    <p class="muted small" style="margin-top:8px">The best card in your file for a position, at max level, is 10 points (×1.2 with an S rating), so levelling up only adds points. The captain (the leftmost player, who starts with the ball) adds their ball-carrying × the captain weight: the best carrier in your file at max level × 0.3 = 3 points. Skills add their strength × trigger chance × the weights above (0.025 and 0.05 are estimates, kept low because stats work in every play and skills only trigger now and then). Raise them if skills win your matches.</p>
     <details style="margin:8px 0">
       <summary>What each position counts</summary>
       <p class="muted small">How much each stat counts for a player in that role, at the card's level. The defaults follow bluelockdb's match mechanics (see How it decides); the exact mix is an estimate.</p>
@@ -201,6 +203,7 @@ footer{color:var(--muted);font-size:.9rem;padding:4px 2px}
       <li><b>Card level:</b> a card's match stats are its base stats plus its level curve, added to every stat, as bluelockdb's card pages show them. Your levels come from your file; a card without one counts as level 50. Training results aren't in the file, so they don't count.</li>
       <li><b>What each stat does</b> (bluelockdb's match mechanics): Kick Power drives shots. Speed + Technical decide whether a defender blocks a shot. Physical wins loose balls. Each defender duels a dribbler with their best of Speed, Physical and Technical. Intelligence doesn't enter these; it changes how often skills trigger.</li>
       <li><b>Player in a position:</b> the role's stat mix (FW, MF or DF, under What each position counts) at the card's level, as a share of the best card in the file for that role at max level, times the position rating: S ×1.2, A ×1.1, B ×1, C ×0.8, no rating ×0.5 (bluelockdb's Team Builder values). Ratings come from each card's recommended positions in your file. In 5v5 the best rating among that role's positions counts.</li>
+      <li><b>Captain:</b> the leftmost player is the captain and starts with the ball at kickoff and on restarts; being captain gives no stat bonus (<a href="https://gamerch.com/bluelockpwc/630508">Gamerch</a>, <a href="https://boostroom.com/blog/blue-lock-pwc-team-building-guide-best-lineups-roles-and-synergies">BoostRoom</a>). The guides say to pick an FW or MF, since a DF captain often wastes the attack. So the builder makes the best ball carrier who isn't playing DF the captain, and the search counts it: ball carrying is half the average of Speed, Physical and Technical (to get past the first defender, who duels on one of those) and half Kick Power (to finish), as a share of the best card in your file at max level, times the captain weight (0.3, an estimate). You can pick the captain yourself. 10v10 is assumed to work the same way. A saved bluelockdb team's first card is its captain.</li>
       <li><b>5v5 shape:</b> no fixed slots. "Best for my cards" tries every split with at least one FW and one DF and keeps the highest total; you can also pick one.</li>
       <li><b>Two 5v5 teams:</b> no card plays in both teams, and no character either unless you allow it. The builder aims for the highest combined total: it starts from the best team plus the best of what's left, and from an even draft, then keeps swapping cards between the teams and the bench while the total rises. Locked cards play in one of the two teams.</li>
       <li><b>Skills:</b> each card's own match skills, and every link skill its cards switch on (5v5 links in 5v5, 10v10 links in 10v10), count their strength times their chance to trigger, as bluelockdb rates them, times your weight. A skill's chance is then scaled from ×0.5 to ×1.1 by the player's Intelligence against the team's average (bluelockdb); the exact curve isn't published, so the builder uses 0.8 + 0.6 × (own ÷ average − 1).</li>
@@ -208,7 +211,7 @@ footer{color:var(--muted);font-size:.9rem;padding:4px 2px}
       <li><b>Search:</b> 5v5 checks every line-up of 5 different characters (your strongest 30 cards if you own more). 10v10 starts from a greedy line-up and keeps swapping players while the total rises, from 12 starts per formation. Locked cards always play; left-out cards never do. The backup is the best card not in the team for that spot, with how much the total drops.</li>
       <li><b>Stats on another scale:</b> a few cards in the file have stats on a much larger scale than the rest; those keep their stat shape at a typical total and are marked "stats estimated".</li>
     </ul>
-    <p><b>Estimates:</b> how much each kind of ability counts against the others (under the settings above), each position's stat mix, the skill weights and the Intelligence curve, the friend's level, and level 50 for any card whose level isn't in your file. PLAN: FLOW and Challenge W uses the PLAN: FLOW and Challenge scenario bonuses, since the file lists only that one. Advisors are scored from your advisors file, if you load it.</p>
+    <p><b>Estimates:</b> how much each kind of ability counts against the others (under the settings above), each position's stat mix, the skill and captain weights, the ball-carrying mix and the Intelligence curve, the friend's level, and level 50 for any card whose level isn't in your file. PLAN: FLOW and Challenge W uses the PLAN: FLOW and Challenge scenario bonuses, since the file lists only that one. Advisors are scored from your advisors file, if you load it.</p>
     <p class="muted small">Sources: your bluelockdb export (bluelockdb.com) · <a href="https://bluelockdb.com/shot-mechanics/">bluelockdb: match mechanics</a> · <a href="https://boostroom.com/blog/blue-lock-pwc-training-guide-best-formations-stats-and-support-cards">Boostroom: Blue Lock PWC training guide</a> · <a href="https://www.gamezebo.com/walkthroughs/blue-lock-project-world-champion-guide/">Gamezebo: beginner guide</a></p>
   </section>
 
@@ -582,6 +585,11 @@ const ENGINE = (() => {
   // How much one skill counts against a player at full strength in a slot (estimates; adjustable on the page).
   // Kept low: stats work in every play, while skills trigger by chance a few times a match.
   const LINK_K = 0.05, SKILL_K = 0.025;
+  // The captain (the leftmost player) starts with the ball at kickoff and on restarts; being captain gives no stat bonus
+  // (Gamerch, BoostRoom guides). So the captain should be the best ball carrier who isn't a DF. Carrying is an estimate:
+  // half the average of Speed, Physical and Technical (beating the first defender), half Kick Power (finishing).
+  const CAP_K = 0.3;
+  const CARRY_W = [0, 1 / 6, 1 / 6, 1 / 6, 0, 0.5];
   const skillValue = sk => (sk || []).reduce((a, x) => a + num(x.magnitudeScore) * Math.min(1, num(x.invokeRate) / 10000), 0);
   // A skill's real trigger chance is its base chance × 0.5–1.1, set by the player's Intelligence against the team's
   // average (bluelockdb; the middle when everyone is equal). The exact curve isn't published: this estimate uses
@@ -648,6 +656,8 @@ const ENGINE = (() => {
     const rw = roleWeights(opts.roleW);
     const kLink = opts.kLink == null ? LINK_K : Math.max(0, num(opts.kLink));
     const kSkill = opts.kSkill == null ? SKILL_K : Math.max(0, num(opts.kSkill));
+    const kCap = opts.kCap == null ? CAP_K : Math.max(0, num(opts.kCap));
+    const capPin = opts.captain ? String(opts.captain) : "";
     const out = new Set((opts.out || []).map(String));
     const pool = data.owned.chars.filter(id => data.chars[id] && data.chars[id].st && !out.has(id));
     const info = new Map();
@@ -658,10 +668,13 @@ const ENGINE = (() => {
     };
     // A fixed yardstick: the best card in the file for each role at its max level = 1, so levelling a card up only adds points.
     const rmax = [0, 0, 0];
+    let carMax = 0;
     for (const [id, c] of Object.entries(data.chars)) {
       if (!c.st) continue;
       const S = statsAt(data, id, c.max || 150);
       ROLES.forEach((r, i) => { const v = rw[r].reduce((a, w, k) => a + w * S[k], 0); if (v > rmax[i]) rmax[i] = v; });
+      const cv = CARRY_W.reduce((a, w, k) => a + w * S[k], 0);
+      if (cv > carMax) carMax = cv;
     }
     for (const id of pool) info.set(id, raw(id));
     const get = id => {
@@ -674,10 +687,11 @@ const ENGINE = (() => {
         x.rank5 = ROLES.map(r => { let rank = "-"; for (const [p, k] of Object.entries(c.ap || {})) if (POS_ROLE[p] === r && (APT[k] || 0) > APT[rank]) rank = k; return rank; });
         x.role5 = x.fit.map((f, i) => f * APT[x.rank5[i]]);
         x.sk = (c.sk || []).reduce((a, s) => a + s[1], 0);
+        x.car = carMax ? CARRY_W.reduce((a, w, k) => a + w * x.S[k], 0) / carMax : 0;
       }
       return x;
     };
-    return { data, rw, kLink, kSkill, pool, get, person: id => data.chars[id].n };
+    return { data, rw, kLink, kSkill, kCap, capPin, pool, get, person: id => data.chars[id].n };
   }
 
   // Skills on a team: each card's own skills and the link skills its cards switch on, at Intelligence-adjusted trigger rates.
@@ -706,35 +720,51 @@ const ENGINE = (() => {
       return { pos, role, id, rank, fit: x.fit[ri], score: x.fit[ri] * APT[rank], level: x.level, guessed: x.guessed, stats: x.S, mult: m, skill: P.kSkill * x.sk * m };
     });
   }
-  function evalTeam(P, ids, slots, five, rel) {
+  // The captain: the card you picked if it's in the team, else the best ball carrier not playing DF.
+  function captainOf(P, rows, pin) {
+    const cand = rows.filter(r => r.id);
+    const mine = pin && cand.find(r => r.id === pin);
+    if (mine) return mine;
+    let best = null;
+    for (const r of cand) if (r.role !== "DF" && (!best || P.get(r.id).car > P.get(best.id).car)) best = r;
+    return best;
+  }
+  function evalTeam(P, ids, slots, five, rel, pin) {
     const sk = skillsOf(P, ids, rel);
     const rows = rowsWith(P, ids, slots, five, sk);
-    return { total: rows.reduce((a, r) => a + r.score, 0) + sk.total, rows, links: sk.links, skillPts: sk.own };
+    const cap = captainOf(P, rows, pin === undefined ? P.capPin : pin);
+    const capPts = cap ? P.kCap * P.get(cap.id).car : 0;
+    if (cap) { cap.captain = true; cap.carry = P.get(cap.id).car; }
+    return { total: rows.reduce((a, r) => a + r.score, 0) + sk.total + capPts, rows, links: sk.links, skillPts: sk.own, captain: cap ? cap.id : null, capPts };
   }
 
   // 5v5: the best role for each of 5 players, for the allowed shapes.
   const ASSIGN5 = [];
   for (let a = 0; a < 243; a++) { const r = []; let x = a; for (let i = 0; i < 5; i++) { r.push(x % 3); x = Math.floor(x / 3); } ASSIGN5.push(r); }
   const assignFor = shapes => ASSIGN5.filter(a => { const n = [0, 0, 0]; for (const r of a) n[r]++; return shapes.some(s => s.n[0] === n[0] && s.n[1] === n[1] && s.n[2] === n[2]); });
-  function best5(P, ids, shapes, allowed) {
+  function best5(P, ids, shapes, allowed, pin) {
     const xs = ids.map(P.get);
+    const pinAt = ids.indexOf(pin === undefined ? P.capPin : pin);
     let best = -1, arr = null;
     for (const a of allowed || assignFor(shapes)) {
-      let s = 0;
-      for (let i = 0; i < 5; i++) s += xs[i].role5[a[i]];
+      let s = 0, c = 0;
+      for (let i = 0; i < 5; i++) { s += xs[i].role5[a[i]]; if (pinAt < 0 && a[i] !== 2 && xs[i].car > c) c = xs[i].car; }
+      s += P.kCap * (pinAt >= 0 ? xs[pinAt].car : c);
       if (s > best) { best = s; arr = a; }
     }
     return { fit: best, arr };
   }
-  function lineup5(P, ids, shapes, rel) {
-    const b = best5(P, ids, shapes);
+  function lineup5(P, ids, shapes, rel, pin) {
+    const b = best5(P, ids, shapes, null, pin);
     if (!b.arr) return null;
-    // Forwards first, then midfield, then defence.
+    // Forwards first, then midfield, then defence; the captain goes first (the leftmost slot in the game).
     const order = ids.map((id, i) => [id, b.arr[i]]).sort((p, q) => p[1] - q[1]);
-    const r = evalTeam(P, order.map(o => o[0]), order.map(o => ROLES[o[1]]), true, rel);
+    const r = evalTeam(P, order.map(o => o[0]), order.map(o => ROLES[o[1]]), true, rel, pin);
     const n = [0, 0, 0];
     for (const o of order) n[o[1]]++;
-    return { ...r, formation: `${n[2]}-${n[1]}-${n[0]}`, ids: order.map(o => o[0]) };
+    const ci = r.rows.findIndex(x => x.captain);
+    if (ci > 0) r.rows.unshift(...r.rows.splice(ci, 1));
+    return { ...r, formation: `${n[2]}-${n[1]}-${n[0]}`, ids: r.rows.map(x => x.id) };
   }
 
   function team(data, opts) {
@@ -745,9 +775,10 @@ const ENGINE = (() => {
     const { pool, person } = P;
     const rel = linksFor(data, mode, new Set(pool));
     const relAll = linksFor(data, mode, null);
-    // Locked cards: in your pool, one card per person, no more than the team holds.
+    // Locked cards: in your pool, one card per person, no more than the team holds. A captain you picked counts as locked.
+    const lockList = [...new Set([P.capPin, ...(opts.lock || []).map(String)])].filter(id => id && pool.includes(id));
     const locked = [];
-    for (const id of (opts.lock || []).map(String)) if (pool.includes(id) && !locked.some(l => person(l) === person(id))) locked.push(id);
+    for (const id of lockList) if (!locked.some(l => person(l) === person(id))) locked.push(id);
     const n = mode === 5 ? 5 : 10;
     locked.splice(n);
     let best = null;
@@ -764,7 +795,8 @@ const ENGINE = (() => {
         // Fast arrays for the inner loop: role values, Intelligence, own-skill value and link membership per card.
         const all = [...must, ...cand];
         const ix = new Map(all.map((id, i) => [id, i]));
-        const R = all.map(id => P.get(id).role5), IQ = all.map(id => P.get(id).S[4]), SK = all.map(id => P.kSkill * P.get(id).sk);
+        const R = all.map(id => P.get(id).role5), IQ = all.map(id => P.get(id).S[4]), SK = all.map(id => P.kSkill * P.get(id).sk), CAR = all.map(id => P.kCap * P.get(id).car);
+        const pinIx = ix.has(P.capPin) ? ix.get(P.capPin) : -1;
         const LK = rel.map(([, m]) => ({ rc: m.rc, req: m.req.filter(r => ix.has(r)).map(r => ix.get(r)), tgt: ix.has(m.tgt) ? ix.get(m.tgt) : -1, v: P.kLink * m.ev })).filter(l => l.req.length >= l.rc);
         const PER = all.map(person);
         const pick = must.map(id => ix.get(id));
@@ -775,7 +807,14 @@ const ENGINE = (() => {
         const rec = start => {
           if (pick.length === 5) {
             let fit = -1;
-            for (const q of allowed) { const v = R[pick[0]][q[0]] + R[pick[1]][q[1]] + R[pick[2]][q[2]] + R[pick[3]][q[3]] + R[pick[4]][q[4]]; if (v > fit) fit = v; }
+            const pinned = pinIx >= 0 && on[pinIx];
+            for (const q of allowed) {
+              let v = R[pick[0]][q[0]] + R[pick[1]][q[1]] + R[pick[2]][q[2]] + R[pick[3]][q[3]] + R[pick[4]][q[4]];
+              let c = 0;
+              if (pinned) c = CAR[pinIx]; else for (let k = 0; k < 5; k++) if (q[k] !== 2 && CAR[pick[k]] > c) c = CAR[pick[k]];
+              v += c;
+              if (v > fit) fit = v;
+            }
             if (fit < 0) return;
             const avg = (IQ[pick[0]] + IQ[pick[1]] + IQ[pick[2]] + IQ[pick[3]] + IQ[pick[4]]) / 5;
             let total = fit;
@@ -818,7 +857,7 @@ const ENGINE = (() => {
         // Two teams with no card in both (and, unless allowed, no character in both), aiming for the highest combined total.
         const same = !!opts.sameChar;
         const locks = [];
-        for (const id of (opts.lock || []).map(String)) if (pool.includes(id) && !locks.includes(id)) locks.push(id);
+        for (const id of lockList) locks.push(id);
         locks.splice(10);
         const clash = (aIds, bIds) => !same && aIds.some(x => bIds.some(y => person(x) === person(y)));
         const okTeam = ids => ids.length === 5 && new Set(ids.map(person)).size === 5;
@@ -941,11 +980,13 @@ const ENGINE = (() => {
     const saved = (data.teams && data.teams[mode] || []).map(t => {
       if (mode === 5) {
         const ids = t.ids.slice(0, 5).filter(id => id && data.chars[id] && data.chars[id].st);
-        if (ids.length < 5) { const r = evalTeam(P, ids, ids.map(() => "MF"), true, relAll); return { name: t.name, ...r, formation: "5v5" }; }
-        return { name: t.name, ...lineup5(P, ids, SHAPES5, relAll) };
+        // A saved team's first card is its captain (as in bluelockdb's Team Builder).
+        const pin = t.ids[0] || "";
+        if (ids.length < 5) { const r = evalTeam(P, ids, ids.map(() => "MF"), true, relAll, pin); return { name: t.name, ...r, formation: "5v5" }; }
+        return { name: t.name, ...lineup5(P, ids, SHAPES5, relAll, pin) };
       }
       let b = null;
-      for (const f of FORMATIONS) { const r = evalTeam(P, t.ids.slice(0, 10), f.slots, false, relAll); if (!b || r.total > b.total) b = { name: t.name, ...r, formation: f.name }; }
+      for (const f of FORMATIONS) { const r = evalTeam(P, t.ids.slice(0, 10), f.slots, false, relAll, t.ids[0] || ""); if (!b || r.total > b.total) b = { name: t.name, ...r, formation: f.name }; }
       return b;
     });
     return { mode, ...best, locked, saved, poolSize: pool.length, roleW: P.rw };
@@ -990,7 +1031,7 @@ const ENGINE = (() => {
     }
   }
 
-  return { VERSION: 4, STATS, SLOTS, KINDS, DEFAULT_K, FLOW_MODES, APT, ROLES, ROLE_W, SHAPES5, FORMATIONS, POS_ROLE, LINK_K, SKILL_K, roleWeights, roleLabel, cardLevel, statsAt, goalWeights, roleInTeam, classify, abilities, needsOf, compact, compactAdvisors, merge, edit, abilitiesAt, growth, context, score, build, describe, team };
+  return { VERSION: 4, STATS, SLOTS, KINDS, DEFAULT_K, FLOW_MODES, APT, ROLES, ROLE_W, SHAPES5, FORMATIONS, POS_ROLE, LINK_K, SKILL_K, CAP_K, CARRY_W, roleWeights, roleLabel, cardLevel, statsAt, goalWeights, roleInTeam, classify, abilities, needsOf, compact, compactAdvisors, merge, edit, abilitiesAt, growth, context, score, build, describe, team };
 })();
 </script>
 
@@ -1008,10 +1049,11 @@ const ENGINE = (() => {
   let data = load(KEY_DATA);
   if (!data || ![1, 2, 3].includes(data.v) || !(data.chars || data.adv)) data = null;
   const ready = () => !!(data && data.chars);
-  const prefs = Object.assign({ mainId: "", scenario: SCENARIOS[0], friendLevel: 100, w: [1, 1, 1, 1, 1, 1], k: {}, tab: "train", mode: 5, formation: "best", form5: "best", kLink: E.LINK_K, kSkill: E.SKILL_K, roleW: {}, rwPick: "FW", lock: { 5: [], 10: [] }, out: { 5: [], 10: [] }, teams5: 1, sameChar: false, mineKind: "chars", onlyMine: false }, load(KEY_PREFS) || {});
+  const prefs = Object.assign({ mainId: "", scenario: SCENARIOS[0], friendLevel: 100, w: [1, 1, 1, 1, 1, 1], k: {}, tab: "train", mode: 5, formation: "best", form5: "best", kLink: E.LINK_K, kSkill: E.SKILL_K, roleW: {}, rwPick: "FW", lock: { 5: [], 10: [] }, out: { 5: [], 10: [] }, teams5: 1, sameChar: false, kCap: E.CAP_K, captain: { 5: "", 10: "" }, mineKind: "chars", onlyMine: false }, load(KEY_PREFS) || {});
   // The skill weights' defaults were lowered (0.1/0.2, then 0.05/0.1): move values still at an old default, keep your own.
   if ((prefs.kv || 0) < 3) { if ([0.1, 0.05].includes(prefs.kSkill)) prefs.kSkill = E.SKILL_K; if ([0.2, 0.1].includes(prefs.kLink)) prefs.kLink = E.LINK_K; prefs.kv = 3; }
   for (const k of ["lock", "out"]) for (const m of [5, 10]) if (!Array.isArray(prefs[k][m])) prefs[k][m] = [];
+  if (!prefs.captain || typeof prefs.captain !== "object") prefs.captain = { 5: "", 10: "" };
   if (!prefs.goal) prefs.goal = prefs.w.some(v => Number(v) !== 1) ? "custom" : "total";
   if (!prefs.role) prefs.role = "team5";
   const savePrefs = () => store(KEY_PREFS, prefs);
@@ -1053,7 +1095,7 @@ const ENGINE = (() => {
 
   // Team line-ups are slow to work out, so keep the last one per setting.
   const teamCache = new Map();
-  const teamOpts = mode => ({ mode, formation: mode === 10 ? prefs.formation : prefs.form5, kLink: prefs.kLink, kSkill: prefs.kSkill, roleW: prefs.roleW, lock: prefs.lock[mode], out: prefs.out[mode], teams: mode === 5 ? prefs.teams5 : 1, sameChar: prefs.sameChar });
+  const teamOpts = mode => ({ mode, formation: mode === 10 ? prefs.formation : prefs.form5, kLink: prefs.kLink, kSkill: prefs.kSkill, roleW: prefs.roleW, lock: prefs.lock[mode], out: prefs.out[mode], teams: mode === 5 ? prefs.teams5 : 1, sameChar: prefs.sameChar, kCap: prefs.kCap, captain: prefs.captain[mode] || "" });
   function teamFor(mode) {
     const opts = teamOpts(mode);
     const key = JSON.stringify(opts) + "|" + data.scraped + "|" + data.owned.chars.length;
@@ -1133,6 +1175,7 @@ const ENGINE = (() => {
     $("formation").value = ten ? prefs.formation : prefs.form5;
     $("klink").value = prefs.kLink;
     $("kskill").value = prefs.kSkill;
+    $("kcap").value = prefs.kCap;
     drawRoleWeights();
   }
   function drawRoleWeights() {
@@ -1157,6 +1200,7 @@ const ENGINE = (() => {
       const m = prefs.mode === 10 ? 10 : 5;
       const r = teamFor(m);
       if (!r || r.error) { $("teamres").innerHTML = `<p>${esc(r ? r.error : "Something went wrong.")}</p>`; return; }
+      const t0 = row => [r, r.second].find(t => t && t.rows.includes(row));
       const rowHtml = row => {
         if (!row.id) return `<div class="pick"><div class="ph"><b><span class="pos">${esc(row.pos)}</span> empty</b></div></div>`;
         const c = data.chars[row.id];
@@ -1166,12 +1210,15 @@ const ENGINE = (() => {
         const sk = (c.sk || []).length ? `Own skills +${pts(row.skill)} (Intelligence ×${row.mult.toFixed(2)}): ${(c.sk || []).map(x => x[0]).join(", ")}` : "";
         const bk = row.backup ? `Backup: ${cname(row.backup.id)} (−${pts(row.backup.loss)})` : "No backup in your cards.";
         const locked = prefs.lock[m].includes(row.id);
-        return `<div class="pick"><div class="ph"><b><span class="pos">${esc(row.pos)}</span> ${esc(cname(row.id))}</b><span class="pts">+${pts(row.score + (row.skill || 0))}</span></div>`
-          + `<div class="muted small">${esc(meta)}</div>` + (sk ? `<div class="muted small">${esc(sk)}</div>` : "") + `<div class="muted small">${esc(bk)}</div>`
-          + `<div class="acts"><button type="button" data-lock="${esc(row.id)}" aria-pressed="${locked}">${locked ? "Locked" : "Lock"}</button><button type="button" data-out="${esc(row.id)}">Leave out</button></div></div>`;
+        const pinned = prefs.captain[m] === row.id;
+        const capLine = row.captain ? `Captain${pinned ? " (your pick)" : ""}: starts with the ball at kickoff and on restarts. Ball carrying ${Math.round(row.carry * 100)}/100 → +${pts((t0(row) || r).capPts || 0)}${row.role === "DF" ? " · a DF captain often wastes the attack" : ""}` : "";
+        return `<div class="pick"><div class="ph"><b><span class="pos">${esc(row.pos)}</span> ${esc(cname(row.id))}${row.captain ? `<span class="cap" title="Captain">C</span>` : ""}</b><span class="pts">+${pts(row.score + (row.skill || 0))}</span></div>`
+          + `<div class="muted small">${esc(meta)}</div>` + (capLine ? `<div class="small">${esc(capLine)}</div>` : "") + (sk ? `<div class="muted small">${esc(sk)}</div>` : "") + `<div class="muted small">${esc(bk)}</div>`
+          + `<div class="acts"><button type="button" data-lock="${esc(row.id)}" aria-pressed="${locked}">${locked ? "Locked" : "Lock"}</button><button type="button" data-cap="${esc(row.id)}" aria-pressed="${pinned}">${pinned ? "Captain (yours)" : "Make captain"}</button><button type="button" data-out="${esc(row.id)}">Leave out</button></div></div>`;
       };
       const shapeOf = t => esc(r.mode === 10 ? t.formation : shapeName(t.formation || "0-0-0"));
-      const split = t => `Players ${pts(t.rows.reduce((a, x) => a + x.score, 0))} · own skills ${pts(t.skillPts)} · links ${pts(t.links.reduce((a, l) => a + l.score, 0))}.`;
+      const split = t => `Players ${pts(t.rows.reduce((a, x) => a + x.score, 0))} · captain ${pts(t.capPts || 0)} · own skills ${pts(t.skillPts)} · links ${pts(t.links.reduce((a, l) => a + l.score, 0))}.`;
+      const capNote = t => { const c = t.rows.find(x => x.captain); return c ? `<p class="small"><b>Captain:</b> ${esc(cname(c.id))}. ${r.mode === 5 ? "Put them in the leftmost slot." : "Set them as captain."}</p>` : ""; };
       const linksHtml = t => {
         const linkPts = t.links.reduce((a, l) => a + l.score, 0);
         return `<h3>Link skills on (${t.links.length}, +${pts(linkPts)})</h3>` + (t.links.length ? `<ul class="small">${t.links.map(l => `<li><b>${esc(l.sk.join(", "))}</b> <span class="muted">+${pts(l.score)} · ${esc(l.req.map(id => data.chars[id] ? data.chars[id].n : "a card not in your file").join(" + "))}</span></li>`).join("")}</ul>` : `<p class="muted small">None of these cards' ${r.mode}v${r.mode} link skills switch on in this line-up.</p>`);
@@ -1187,12 +1234,12 @@ const ENGINE = (() => {
       if (!data.curves) h += `<p class="small note" style="padding:8px;border:1px solid;border-radius:10px">Load your bluelockdb file again so card levels and each card's own skills count.</p>`;
       if (r.second) {
         for (const [t, name] of [[r, "Team 1"], [r.second, "Team 2"]]) {
-          h += `<h3>${name}: ${pts(t.total)} points · ${shapeOf(t)}</h3><p class="muted small">${split(t)}</p>`;
+          h += `<h3>${name}: ${pts(t.total)} points · ${shapeOf(t)}</h3><p class="muted small">${split(t)}</p>` + capNote(t);
           h += t.rows.length ? t.rows.map(rowHtml).join("") : `<p class="muted">Not enough different characters for this team.</p>`;
           h += linksHtml(t);
         }
       } else {
-        h += `<h3>Line-up</h3>` + r.rows.map(rowHtml).join("");
+        h += capNote(r) + `<h3>Line-up</h3>` + r.rows.map(rowHtml).join("");
         h += linksHtml(r);
       }
       if (r.saved.length) {
@@ -1325,6 +1372,7 @@ const ENGINE = (() => {
   $("t1").addEventListener("click", () => { prefs.teams5 = 1; savePrefs(); drawTeamControls(); drawTeam(); });
   $("t2").addEventListener("click", () => { prefs.teams5 = 2; savePrefs(); drawTeamControls(); drawTeam(); });
   $("samechar").addEventListener("change", e => { prefs.sameChar = e.target.checked; savePrefs(); drawTeam(); });
+  $("kcap").addEventListener("input", e => { const n = Number(e.target.value); if (Number.isFinite(n) && n >= 0) { prefs.kCap = n; savePrefs(); drawTeam(); } });
   $("kskill").addEventListener("input", e => { const n = Number(e.target.value); if (Number.isFinite(n) && n >= 0) { prefs.kSkill = n; savePrefs(); drawTeam(); } });
   for (const r of E.ROLES) $("rw-" + r).addEventListener("click", () => { prefs.rwPick = r; savePrefs(); drawRoleWeights(); });
   $("roleweights").addEventListener("input", e => {
@@ -1337,7 +1385,8 @@ const ENGINE = (() => {
   $("teamres").addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
     const m = prefs.mode === 10 ? 10 : 5;
-    if (b.dataset.lock) { const id = b.dataset.lock; prefs.lock[m] = prefs.lock[m].includes(id) ? prefs.lock[m].filter(x => x !== id) : [...prefs.lock[m], id]; }
+    if (b.dataset.cap) { const id = b.dataset.cap; prefs.captain[m] = prefs.captain[m] === id ? "" : id; }
+    else if (b.dataset.lock) { const id = b.dataset.lock; prefs.lock[m] = prefs.lock[m].includes(id) ? prefs.lock[m].filter(x => x !== id) : [...prefs.lock[m], id]; }
     else if (b.dataset.out) { const id = b.dataset.out; prefs.out[m] = [...new Set([...prefs.out[m], id])]; prefs.lock[m] = prefs.lock[m].filter(x => x !== id); }
     else return;
     savePrefs(); drawTeam();
