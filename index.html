@@ -81,6 +81,7 @@ footer{color:var(--muted);font-size:.9rem;padding:4px 2px}
 <main>
   <h1>Blue Lock <span>Builder</span></h1>
   <p class="sub">For PWC: the training squad that gives your character the highest stats, and your strongest 5v5 and 10v10 online teams, from the cards you own.</p>
+  <p class="muted small" id="updated" style="margin-top:-6px"></p>
   <div class="tabs" role="group" aria-label="Builder">
     <button type="button" id="tab-train" aria-pressed="true">Training squad</button>
     <button type="button" id="tab-team" aria-pressed="false">Online team</button>
@@ -1164,6 +1165,8 @@ const ENGINE = (() => {
   const KEY_PREFS = "blueLockBuilder.v1.prefs";
   const SCENARIOS = ["PLAN: FLOW and Challenge W", "PLAN: FLOW and Challenge", "SAVE BLUELOCK EX", "BEGINNING THE STRIKER EX", "Other"];
   const $ = id => document.getElementById(id);
+  // When the site last changed (from the server), so an old copy left in the browser is easy to spot.
+  { const u = new Date(document.lastModified); if (!isNaN(u)) document.getElementById("updated").textContent = "Page updated " + u.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); }
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
