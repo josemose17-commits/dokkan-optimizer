@@ -90,7 +90,7 @@ footer{color:var(--muted);font-size:.9rem;padding:4px 2px}
     <p id="status" class="small">Load your bluelockdb file to start.</p>
     <label for="file" id="filelabel">bluelockdb files (.json)</label>
     <input id="file" type="file" accept=".json,application/json" multiple>
-    <p class="muted small" style="margin-top:6px">Your cards file, and your advisors file if you have one. Pick both at once or one at a time.</p>
+    <p class="muted small" style="margin-top:6px">Your cards file, and your advisors file if you have one. Pick both at once or one at a time. A file with only a few cards (such as newly released ones) adds them to what's already saved.</p>
     <p class="muted small" style="margin-top:8px">The file is read on this device and saved in this browser only. Nothing is uploaded.</p>
     <button id="forget" type="button" hidden>Remove my cards from this browser</button>
   </section>
@@ -193,7 +193,7 @@ footer{color:var(--muted);font-size:.9rem;padding:4px 2px}
       <li><b>Stats:</b> your character's growth rate for each stat at its level (from the file) times the goal. <i>Most total stats</i> counts every stat the same, so the fastest-growing stats lead. <i>Team position</i> doubles the main stat of the role it plays and raises the role's other stats in proportion (the same mix the Online team uses, under What each position counts), read from your Online team line-up or picked by you. <i>Custom</i> uses your own numbers. Boosts to the top stat count in full, others in proportion, as shown under What it's chasing.</li>
       <li><b>Abilities:</b> every one counts: Training, Drill and Constant boosts, growth rate up, Special Lecture Bonus, Training Bonus, Lecture and Special Training rates, Extra Bonus, Skill Level Up and drill Limit Breaks. FLOW points count only in the PLAN: FLOW scenarios, where FLOW powers the CHALLENGE bonuses (Boostroom guide).</li>
       <li><b>Special Events:</b> a support card whose event needs certain Training Players (such as Reo or Nagi) earns its FLOW points only when one of them is in the squad, so the builder tries squads that include them.</li>
-      <li><b>My cards:</b> what you own and your levels come from your file at first; anything you change in My cards replaces it, and a newer file keeps your changes (it only adds cards it's the first to list).</li>
+      <li><b>My cards:</b> what you own and your levels come from your file at first; anything you change in My cards replaces it, and a file you load later adds its cards to the saved ones and keeps your changes for cards you already had. A file with only a few cards is put on the same stat scale as your saved cards.</li>
       <li><b>Search:</b> it tries every set of 4 from your best 8 support cards with your top friend options and fills the support players best-first, then keeps the highest total.</li>
     </ul>
     <h3>Online team</h3>
@@ -285,7 +285,7 @@ const ENGINE = (() => {
   }
 
   // Turn the bluelockdb export into the small set of fields the builder uses.
-  function compact(raw) {
+  function compact(raw, refTotal) {
     if (!raw || typeof raw !== "object" || !raw.characters || !raw.supportCards) throw new Error("This doesn't look like a bluelockdb export: it needs characters and supportCards.");
     const chars = {}, sups = {};
     for (const [id, c] of Object.entries(raw.characters)) {
@@ -306,7 +306,7 @@ const ENGINE = (() => {
     const o = raw.owned || {};
     const levels = {};
     for (const [id, v] of Object.entries(o["blpwcdb-card-levels"] || {})) levels[id] = num(Array.isArray(v) ? v[0] : v);
-    const tm = compactTeam(raw, chars);
+    const tm = compactTeam(raw, chars, refTotal);
     const out = {
       v: 3, scraped: String(raw.scraped || ""), chars, sups, norm: null, ms: tm.ms, curves: tm.curves, teams: tm.teams,
       owned: {
@@ -352,26 +352,52 @@ const ENGINE = (() => {
   }
 
   // Add one export (cards or advisors) to what's already loaded; the other part is kept.
-  // Once you've changed your cards on the page, those changes win: a newer file only adds cards it's the first to list.
+  // A cards file adds its cards to the ones already loaded (a full export simply covers them all). For cards in the
+  // file, what you own and your levels come from the file, except where you've changed them on the page.
+  const medianTotal = chars => { const t = Object.values(chars).filter(c => c.st).map(c => c.st.reduce((a, b) => a + b, 0)).filter(x => x > 0).sort((a, b) => a - b); return t.length ? t[Math.floor(t.length / 2)] : 0; };
+  function addCards(old, nw) {
+    const kept = !!old.edited;
+    const curves = { ...(old.curves || {}) };
+    const byArr = new Map(Object.entries(curves).map(([k, a]) => [a.join(","), k]));
+    const remap = {};
+    for (const [k, a] of Object.entries(nw.curves || {})) {
+      const key = a.join(",");
+      if (!byArr.has(key)) { let n = Object.keys(curves).length; while (curves["c" + n]) n++; curves["c" + n] = a; byArr.set(key, "c" + n); }
+      remap[k] = byArr.get(key);
+    }
+    const chars = { ...old.chars };
+    for (const [id, c] of Object.entries(nw.chars)) chars[id] = c.cv ? { ...c, cv: remap[c.cv] } : c;
+    const sups = { ...(old.sups || {}), ...nw.sups };
+    const ownedOf = (kind, book) => {
+      const oldBook = old[kind] || {}, newBook = nw[kind] || {};
+      const oldList = new Set(old.owned[kind] || []), newList = new Set(nw.owned[kind] || []);
+      return Object.keys(book).filter(id => (!newBook[id] || (kept && oldBook[id]) ? oldList.has(id) : newList.has(id)));
+    };
+    const levels = { ...old.levels };
+    const knew = id => (old.chars && old.chars[id]) || (old.sups && old.sups[id]) || (old.adv && old.adv[id]);
+    for (const [id, v] of Object.entries(nw.levels || {})) if (!(kept && knew(id) && old.levels[id] != null)) levels[id] = v;
+    const hasTeams = nw.teams && ((nw.teams[5] || []).length || (nw.teams[10] || []).length);
+    return {
+      ...old, v: 3, scraped: [old.scraped || "", nw.scraped || ""].sort().pop(), chars, sups, curves,
+      ms: { ...(old.ms || {}), ...(nw.ms || {}) }, teams: hasTeams ? nw.teams : old.teams || nw.teams,
+      owned: { ...old.owned, chars: ownedOf("chars", chars), sups: ownedOf("sups", sups), unknownChars: nw.owned.unknownChars },
+      levels,
+    };
+  }
   function merge(existing, raw) {
     let d;
-    const kept = existing && existing.edited;
-    const keepOwned = (oldList, oldSet, fileList) => [...new Set([...(oldList || []), ...fileList.filter(id => !oldSet[id])])];
     if (raw && raw.characters) {
-      d = compact(raw);
-      if (existing && existing.adv) { d.adv = existing.adv; d.owned.adv = (existing.owned && existing.owned.adv) || []; d.levels = Object.assign({}, existing.levels, d.levels); }
-      if (kept && existing.chars) {
-        d.owned.chars = keepOwned((existing.owned.chars || []).filter(id => d.chars[id]), existing.chars, d.owned.chars);
-        d.owned.sups = keepOwned((existing.owned.sups || []).filter(id => d.sups[id]), existing.sups || {}, d.owned.sups);
-        d.levels = Object.assign({}, d.levels, existing.levels);
-        d.edited = true;
-      }
+      const old = existing && existing.chars ? existing : null;
+      d = compact(raw, old ? medianTotal(old.chars) : 0);
+      if (old) d = addCards(old, d);
+      else if (existing && existing.adv) { d.adv = existing.adv; d.owned.adv = (existing.owned && existing.owned.adv) || []; d.levels = Object.assign({}, existing.levels, d.levels); }
     } else if (raw && raw.advisors) {
       const a = compactAdvisors(raw);
+      const kept = existing && existing.edited;
       d = existing ? { ...existing, owned: { ...(existing.owned || {}) } } : { v: 3, owned: {}, levels: {} };
       const oldAdv = d.adv;
       d.adv = a.adv;
-      if (kept && oldAdv) { d.owned.adv = keepOwned((d.owned.adv || []).filter(id => a.adv[id]), oldAdv, a.owned); d.levels = Object.assign({}, a.levels, d.levels); }
+      if (kept && oldAdv) { d.owned.adv = [...new Set([...(d.owned.adv || []).filter(id => a.adv[id]), ...a.owned.filter(id => !oldAdv[id])])]; d.levels = Object.assign({}, a.levels, d.levels); }
       else { d.owned.adv = a.owned; d.levels = Object.assign({}, d.levels, a.levels); }
     } else throw new Error("This doesn't look like a bluelockdb cards or advisors export.");
     d.norm = normOf(d);
@@ -562,7 +588,7 @@ const ENGINE = (() => {
   // 0.8 + 0.6 × (own ÷ average − 1), kept inside 0.5–1.1.
   const intMult = (iq, avg) => (avg > 0 ? Math.min(1.1, Math.max(0.5, 0.8 + 0.6 * (iq / avg - 1))) : 0.8);
 
-  function compactTeam(raw, chars) {
+  function compactTeam(raw, chars, refTotal) {
     const ms = {}, curves = {};
     for (const [id, c] of Object.entries(raw.characters)) {
       const st = (c.card && c.card.stats) || {};
@@ -578,7 +604,8 @@ const ENGINE = (() => {
     }
     // Some cards' stats in the export are on a far larger scale than the rest; keep their shape at a typical total.
     const totals = Object.values(chars).map(c => c.st.reduce((a, b) => a + b, 0)).filter(t => t > 0).sort((a, b) => a - b);
-    const median = totals.length ? totals[Math.floor(totals.length / 2)] : 0;
+    // A file with only a few cards uses the cards already loaded as the typical total.
+    const median = refTotal || (totals.length ? totals[Math.floor(totals.length / 2)] : 0);
     for (const c of Object.values(chars)) {
       const t = c.st.reduce((a, b) => a + b, 0);
       let f = 1;

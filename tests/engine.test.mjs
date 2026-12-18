@@ -297,6 +297,30 @@ test("you can change what you own and your levels, and a newer file keeps those 
   assert.ok(plain.owned.chars.includes("3"));
 });
 
+test("a file with only a few cards adds them, on the same scale, without dropping the rest", () => {
+  const base = teamFixture();
+  const curve = Object.fromEntries(Array.from({ length: 150 }, (_, i) => [i + 1, i * 10e6]));
+  for (const c of Object.values(base.characters)) c.curve = curve;
+  let d = E.compact(base);
+  d = E.edit(d, "chars", "6", { level: 99 });
+  const extra = { source: "test", scraped: "2026-12-18T00:00:00Z", supportCards: {}, characters: {
+    40: { card: { id: 40, name: "New Star", cardTitle: "[New]", stats: { stamina: 7.8e15, speed: 7.4e15, physical: 14.6e15, technical: 6.6e15, kickPower: 17.4e15, intelligence: 6.2e15 } },
+      characterName: "New Star", maxLevel: 150, curve: Object.fromEntries(Array.from({ length: 150 }, (_, i) => [i + 1, i * 6.7e13])),
+      trainingBrackets: [], rawAbilities: {}, scenarioAbilities: [], positionAptitude: [{ position: "CF", rank: "S" }], matchSkills: [], signatureSkills: [] } },
+    owned: { "blpwcdb-owned-cards": [40], "blpwcdb-card-levels": { 40: [60, 0] } } };
+  const m = E.merge(d, extra);
+  assert.equal(Object.keys(m.chars).length, Object.keys(d.chars).length + 1);
+  assert.ok(m.owned.chars.includes("40") && d.owned.chars.every(id => m.owned.chars.includes(id)));
+  assert.equal(m.levels["40"], 60);
+  assert.equal(m.levels["6"], 99);
+  assert.equal(m.chars["40"].stFix, 1);
+  const tot = id => m.chars[id].st.reduce((a, b) => a + b, 0);
+  assert.ok(tot("40") < tot("1") * 2 && tot("40") > tot("1") / 2, "rescaled to the loaded cards");
+  assert.notEqual(m.chars["40"].cv, m.chars["1"].cv);
+  assert.ok(E.statsAt(m, "1", 150)[0] > E.statsAt(m, "1", 1)[0], "old curves still work");
+  assert.ok(E.team(m, { mode: 5 }).rows.length === 5);
+});
+
 // Advisors: a separate made-up export.
 function advisorFixture() {
   const vals = (start, end) => Array.from({ length: 150 }, (_, i) => Math.round(start + ((end - start) * i) / 149));
