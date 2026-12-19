@@ -135,10 +135,12 @@ footer{color:var(--muted);font-size:.9rem;padding:4px 2px}
     </div>
     <h3>Goal</h3>
     <div class="seg" role="group" aria-label="Goal">
-      <button type="button" id="g-total" aria-pressed="true">Most total stats</button>
+      <button type="button" id="g-growth" aria-pressed="true">Top growth first</button>
+      <button type="button" id="g-total" aria-pressed="false">Most total stats</button>
       <button type="button" id="g-position" aria-pressed="false">Team position</button>
       <button type="button" id="g-custom" aria-pressed="false">Custom</button>
     </div>
+    <p class="muted small" id="focusnote" hidden></p>
     <div id="poswrap" hidden>
       <label for="role">Position</label>
       <select id="role"></select>
@@ -221,7 +223,7 @@ footer{color:var(--muted);font-size:.9rem;padding:4px 2px}
     <ul>
       <li><b>Card data:</b> every ability and its value at each level comes from your bluelockdb files (cards and advisors), and so do your owned cards and their levels.</li>
       <li><b>Squad:</b> 4 support players, 1 friend, 1 advisor, up to 4 support cards (the slots you've unlocked; the game unlocks them by Team Rank) and 1 Ex card, with no character used twice (the advisor included), as in bluelockdb's Training Squad and the game's Help (Edit Support). The friend can be any card in the file, at the level you set. Backup friends are the next best characters, each with the squad re-picked around them; Can't borrow leaves a character out until you show all again.</li>
-      <li><b>Stats:</b> your character's growth rate for each stat at its level (from the file) times the goal. <i>Most total stats</i> counts every stat the same, so the fastest-growing stats lead. <i>Team position</i> doubles the main stat of the role it plays and raises the role's other stats in proportion (each role's mix is under Online team, What each position's stats are), with the role read from your Online team line-up or picked by you. <i>Custom</i> uses your own numbers. Boosts to the top stat count in full, others in proportion, as shown under What it's chasing.</li>
+      <li><b>Stats:</b> your character's growth rate for each stat at its level (from the file) times the goal. <i>Top growth first</i> (the default) chases the stat your character grows fastest: it counts 1, the next fastest 0.5 and every other stat 0.1, however close the growth rates are (estimates), so cards for the top stat win when you have good ones, and cards for the second take over when yours for the top are weak. <i>Most total stats</i> counts every stat the same, so the fastest-growing stats lead in proportion to their growth. <i>Team position</i> doubles the main stat of the role it plays and raises the role's other stats in proportion (each role's mix is under Online team, What each position's stats are), with the role read from your Online team line-up or picked by you. <i>Custom</i> uses your own numbers. Boosts to the top stat count in full, others in proportion, as shown under What it's chasing.</li>
       <li><b>Abilities:</b> every one counts: Training, Drill and Constant boosts, growth rate up, Special Lecture Bonus, Training Bonus, Lecture and Special Training rates, Extra Bonus, Skill Level Up and drill Limit Breaks. A character's Scenario Boost ability counts only in the scenario it names: PLAN: FLOW and Challenge has one, and PLAN: FLOW and Challenge W has none (the game's Help, scenario Details). FLOW points count only in the PLAN: FLOW scenarios, where FLOW powers the CHALLENGE bonuses (Boostroom guide), and they count more in the W version (1 instead of 0.5, an estimate), because there the CHALLENGE Zone multiplies training stats by your FLOW Level every turn and the Ex CHALLENGE Zone adds 100% to FLOW points after the Checkpoint (the game's Help).</li>
       <li><b>Unique abilities:</b> the ability named after each card (such as a card's own bonus set that unlocks at level 80) is read from the breakdown your file gives for it, and each part counts like the abilities above. Its Practice Match Bonus and Event Stat Boost Up parts aren't counted.</li>
       <li><b>Advisors:</b> an advisor's abilities count like a support card's. Its support events count too: your file lists each chapter's stats and FLOW points from the level it starts at (base, level 100, level 150), and the choice worth most to you is taken. They may not all come up in a run, so they count half (an estimate). Skills from events aren't counted.</li>
@@ -702,12 +704,20 @@ const ENGINE = (() => {
     return g;
   }
 
+  // "Top growth first": the stat your character grows fastest counts 1, the next fastest FOCUS_2ND and the rest
+  // FOCUS_REST (estimates), however close the growth rates are; returned as weights on growth.
+  const FOCUS_2ND = 0.5, FOCUS_REST = 0.1;
+  function focusWeights(g) {
+    const r = x => Math.round(x * 1e6);
+    const vals = [...new Set(g.map(r))].sort((a, b) => b - a);
+    return g.map(x => (x > 0 ? (r(x) === vals[0] ? 1 : r(x) === vals[1] ? FOCUS_2ND : FOCUS_REST) / x : 0));
+  }
   function context(data, opts) {
     const main = data.chars[opts.mainId];
     if (!main) throw new Error("Pick a character to train.");
     const level = num(opts.mainLevel) || data.levels[opts.mainId] || 1;
     const g = growth(main, level);
-    const w = (opts.w || []).length === 6 ? opts.w.map(v => Math.max(0, num(v))) : [1, 1, 1, 1, 1, 1];
+    const w = opts.goal === "growth" ? focusWeights(g) : (opts.w || []).length === 6 ? opts.w.map(v => Math.max(0, num(v))) : [1, 1, 1, 1, 1, 1];
     const sw = g.map((x, i) => x * w[i]);
     const tot = sw.reduce((a, b) => a + b, 0) || 1;
     const k = Object.assign({}, DEFAULT_K, opts.k || {});
@@ -1765,7 +1775,7 @@ const ENGINE = (() => {
     }
   }
 
-  return { VERSION: 4, STATS, SLOTS, KINDS, DEFAULT_K, GOLD_REG, UNION_K, ONCE_K, TURN_K, TURN_CAP, EVENT_K, unionsIn, REV, REV_SQUAD, DRILLS, trainingCards, activeTC, FLOW_MODES, APT, ROLES, ROLE_W, SHAPES5, FORMATIONS, POS_ROLE, TIER_K, STAT_K, LINK_K, SKILL_K, CAP_K, CARRY_W, G8_5V5, TIER5_OTHER, pick5, tier5, tier10, bestRank, GROUPS, GROUP_NAMES, GROUP_W, groupWeights, skillGroup, naturalRoles, roleWeights, roleLabel, cardLevel, statsAt, trainedStats, squadStats, goalWeights, roleInTeam, classify, abilities, eventsOf, compact, compactAdvisors, merge, ownedExport, edit, abilitiesAt, growth, context, score, build, describe, big, team };
+  return { VERSION: 4, STATS, SLOTS, KINDS, DEFAULT_K, GOLD_REG, UNION_K, ONCE_K, TURN_K, TURN_CAP, EVENT_K, unionsIn, FOCUS_2ND, FOCUS_REST, focusWeights, REV, REV_SQUAD, DRILLS, trainingCards, activeTC, FLOW_MODES, APT, ROLES, ROLE_W, SHAPES5, FORMATIONS, POS_ROLE, TIER_K, STAT_K, LINK_K, SKILL_K, CAP_K, CARRY_W, G8_5V5, TIER5_OTHER, pick5, tier5, tier10, bestRank, GROUPS, GROUP_NAMES, GROUP_W, groupWeights, skillGroup, naturalRoles, roleWeights, roleLabel, cardLevel, statsAt, trainedStats, squadStats, goalWeights, roleInTeam, classify, abilities, eventsOf, compact, compactAdvisors, merge, ownedExport, edit, abilitiesAt, growth, context, score, build, describe, big, team };
 })();
 </script>
 
@@ -1799,7 +1809,9 @@ const ENGINE = (() => {
   for (const k of ["lock", "out"]) for (const m of [5, 10]) if (!Array.isArray(prefs[k][m])) prefs[k][m] = [];
   if (!prefs.captain || typeof prefs.captain !== "object") prefs.captain = { 5: "", 10: "" };
   if (!Array.isArray(prefs.noBorrow)) prefs.noBorrow = [];
-  if (!prefs.goal) prefs.goal = prefs.w.some(v => Number(v) !== 1) ? "custom" : "total";
+  if (!prefs.goal) prefs.goal = prefs.w.some(v => Number(v) !== 1) ? "custom" : "growth";
+  // "Top growth first" is the default goal now (the owner's request); a goal still on the old default moves to it.
+  if ((prefs.kv || 0) < 7) { if (prefs.goal === "total") prefs.goal = "growth"; prefs.kv = 7; }
   if (!prefs.role) prefs.role = "team5";
   const savePrefs = () => store(KEY_PREFS, prefs);
   const pts = x => (x * 10).toFixed(1);
@@ -1872,6 +1884,7 @@ const ENGINE = (() => {
     return teamCache.get(key);
   }
   function goalNow() {
+    if (prefs.goal === "growth") return { w: null, goal: "growth", note: "" };
     if (prefs.goal !== "position") return { w: E.goalWeights(prefs.goal, null, prefs.w), note: "" };
     let role = prefs.role, note = "";
     if (role === "team5" || role === "team10") {
@@ -1886,7 +1899,8 @@ const ENGINE = (() => {
     return { w: E.goalWeights("position", role, null, prefs.roleW), note };
   }
   function drawGoal() {
-    for (const g of ["total", "position", "custom"]) $("g-" + g).setAttribute("aria-pressed", String(prefs.goal === g));
+    for (const g of ["growth", "total", "position", "custom"]) $("g-" + g).setAttribute("aria-pressed", String(prefs.goal === g));
+    $("focusnote").hidden = prefs.goal !== "growth";
     $("poswrap").hidden = prefs.goal !== "position";
     $("customwrap").hidden = prefs.goal !== "custom";
     drawGoalLabels();
@@ -1978,9 +1992,18 @@ const ENGINE = (() => {
     let r;
     const goal = goalNow();
     $("posnote").textContent = goal.note;
-    try { r = E.build(data, { mainId: prefs.mainId, scenario: prefs.scenario, friendLevel: prefs.friendLevel, w: goal.w, k: prefs.k, noBorrow: prefs.noBorrow, drill: prefs.drill, supSlots: prefs.supSlots }); }
+    try { r = E.build(data, { mainId: prefs.mainId, scenario: prefs.scenario, friendLevel: prefs.friendLevel, w: goal.w, goal: goal.goal, k: prefs.k, noBorrow: prefs.noBorrow, drill: prefs.drill, supSlots: prefs.supSlots }); }
     catch (e) { $("result").innerHTML = `<p>${esc(e.message)}</p>`; return; }
     drawChase(r.ctx.rel);
+    if (goal.goal === "growth") {
+      const order = r.ctx.g.map((x, i) => [i, x]).sort((a, b) => b[1] - a[1]);
+      const top = order.filter(([, x]) => Math.abs(x - order[0][1]) < 1e-6), rest = order.filter(([, x]) => x < order[0][1] - 1e-6);
+      const second = rest.filter(([, x]) => Math.abs(x - rest[0][1]) < 1e-6);
+      const names = l => l.map(([i, x]) => `${E.STATS[i]} (${x.toFixed(2)}×)`).join(" and ");
+      $("focusnote").textContent = rest.length && second.length < rest.length
+        ? `Chases ${names(top)} first, then ${names(second)}; the other stats count a little. Cards for the first win when you have good ones; if yours for it are weak, cards for the second take over.`
+        : `Chases ${names(top)} first; the other stats count ${rest.length ? "half" : "the same"}.`;
+    }
     const g = r.ctx.g.map((x, i) => `${E.STATS[i]} ${x.toFixed(2)}×`).join(", ");
     let h = "";
     const old = reloadNote();
@@ -2287,7 +2310,7 @@ const ENGINE = (() => {
   $("flv").addEventListener("input", e => { const n = Math.round(Number(e.target.value)); if (n >= 1 && n <= 150) { prefs.friendLevel = n; savePrefs(); drawResult(); } });
   $("weights").addEventListener("input", e => { const i = e.target.dataset.w; if (i === undefined) return; const n = Number(e.target.value); if (Number.isFinite(n) && n >= 0) { prefs.w[i] = n; savePrefs(); drawResult(); } });
   $("kinds").addEventListener("input", e => { const k = e.target.dataset.k; if (!k) return; const n = Number(e.target.value); if (Number.isFinite(n) && n >= 0) { prefs.k[k] = n; savePrefs(); drawResult(); } });
-  for (const g of ["total", "position", "custom"]) $("g-" + g).addEventListener("click", () => { prefs.goal = g; savePrefs(); drawGoal(); drawResult(); });
+  for (const g of ["growth", "total", "position", "custom"]) $("g-" + g).addEventListener("click", () => { prefs.goal = g; savePrefs(); drawGoal(); drawResult(); });
   $("role").addEventListener("change", e => { prefs.role = e.target.value; savePrefs(); drawResult(); });
   $("tab-train").addEventListener("click", () => { prefs.tab = "train"; savePrefs(); drawTab(); });
   $("tab-team").addEventListener("click", () => { prefs.tab = "team"; savePrefs(); drawTab(); });
