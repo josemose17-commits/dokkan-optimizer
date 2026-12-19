@@ -277,6 +277,9 @@ function teamFixture() {
 }
 // A card's own skill points in a role: each skill's value × its group's weight for that role.
 const ownPts = (d, id, role, gw = E.GROUP_W) => d.chars[id].sk.reduce((a, s) => a + s[1] * gw[role][E.GROUPS.indexOf(s[2])], 0);
+// The team scores them against the most any owned card scores in any role (= 1).
+const skMax = (d, gw = E.GROUP_W) => Math.max(...d.owned.chars.flatMap(id => E.ROLES.map(r => ownPts(d, id, r, gw))));
+const relPts = (d, id, role, gw = E.GROUP_W) => ownPts(d, id, role, gw) / skMax(d, gw);
 
 test("skills are sorted by what they do, the opponent's side included", () => {
   const cases = [
@@ -307,8 +310,8 @@ test("it keeps stats, position ratings, skill groups and link skills, and rescal
   assert.equal(d.rev, E.REV);
 });
 
-// Skill tests leave trained stats out (kStat 0) and count skills in full (kSkill 1).
-const SK_ONLY = { kStat: 0, kSkill: 1, kLink: 0 };
+// Skill tests leave the tier and trained stats out and count skills in full (kSkill 1).
+const SK_ONLY = { kTier: 0, kStat: 0, kSkill: 1, kLink: 0 };
 test("5v5 uses 5 different characters, puts the shooter up front and picks its own shape", () => {
   const d = E.compact(teamFixture());
   const r = E.team(d, { mode: 5, ...SK_ONLY });
@@ -320,13 +323,13 @@ test("5v5 uses 5 different characters, puts the shooter up front and picks its o
   assert.equal(r.rows.find(x => x.id === "2").role, "DF", "the interceptor defends");
   assert.ok(E.SHAPES5.some(s => s.name === r.formation));
   assert.ok(r.rows.some(x => x.role === "DF"));
-  // Each player: own skills by group for their role, plus a little for one of their recommended roles.
+  // Each player: own skills by group for their role, against the best any card scores.
   for (const x of r.rows) {
-    assert.ok(Math.abs(x.skill - ownPts(d, x.id, x.role)) < 1e-9);
-    assert.equal(x.base, x.natural ? E.NAT_K : 0);
-    assert.ok(Math.abs(x.score - x.stat - x.base - x.skill) < 1e-12);
+    assert.ok(Math.abs(x.skill - relPts(d, x.id, x.role)) < 1e-9);
+    assert.equal(x.tierPts, 0);
+    assert.ok(Math.abs(x.score - x.tierPts - x.stat - x.skill) < 1e-12);
   }
-  assert.ok(Math.abs(r.total - r.statPts - r.basePts - r.skillPts - r.linkPts - r.capPts) < 1e-9);
+  assert.ok(Math.abs(r.total - r.tierPts - r.statPts - r.skillPts - r.linkPts - r.capPts) < 1e-9);
   assert.equal(r.saved[0].name, "Mine");
   assert.ok(r.total >= r.saved[0].total);
   // A fixed shape is kept.
@@ -368,7 +371,7 @@ test("trained stats follow how a character grows and the support cards you own f
   assert.ok(t.sups.includes("18"));
   assert.ok(t.P[1] > t.g[1] && t.sv[1] > t.sv[3], "the squad raises Speed most");
   // The team uses it: 3 plays, as your best character by stats for its role (= 1).
-  const r = E.team(d, { mode: 5, train, kSkill: 0, kLink: 0, kCap: 0, kNat: 0 });
+  const r = E.team(d, { mode: 5, train, kTier: 0, kStat: 1, kSkill: 0, kLink: 0, kCap: 0 });
   const row = r.rows.find(x => x.id === "3");
   assert.ok(row && Math.abs(row.fit - 1) < 1e-9 && Math.abs(row.stat - 1) < 1e-9);
 });
@@ -382,7 +385,7 @@ test("a strong enough link skill pulls its partner into the team, valued at its 
   assert.equal(on.links[0].id, "901");
   // A Passing link counts its group's weight for the role its card (3) plays.
   const role = on.rows.find(x => x.id === "3").role;
-  assert.ok(Math.abs(on.links[0].score - 5 * 0.9 * E.GROUP_W[role][E.GROUPS.indexOf("PA")]) < 1e-9);
+  assert.ok(Math.abs(on.links[0].score - 5 * 0.9 * E.GROUP_W[role][E.GROUPS.indexOf("PA")] / skMax(d)) < 1e-9);
 });
 
 test("10v10 picks a formation, prefers rated positions and uses 10v10 links only", () => {
@@ -393,9 +396,11 @@ test("10v10 picks a formation, prefers rated positions and uses 10v10 links only
   assert.ok(r.rows.filter(x => x.id).every(x => x.rank !== "-"), "everyone plays a recommended position");
   assert.ok(r.links.length && r.links.every(l => d.ms[l.id].u === 2));
   for (const x of r.rows) if (x.id) {
-    assert.ok(Math.abs(x.stat - x.fit * E.APT[x.rank]) < 1e-9, "the rating multiplies trained stats");
-    assert.ok(Math.abs(x.score - x.stat - E.SKILL_K * ownPts(d, x.id, x.role)) < 1e-9);
+    assert.ok(Math.abs(x.tier - E.tier10(x.rank)) < 1e-12, "the tier is the position rating");
+    assert.equal(x.stat, 0, "trained stats are off by default");
+    assert.ok(Math.abs(x.score - E.TIER_K * x.tier - E.SKILL_K * relPts(d, x.id, x.role)) < 1e-9);
   }
+  assert.deepEqual(["S", "A", "B", "C", "-"].map(E.tier10).map(v => +v.toFixed(3)), [1, 0.857, 0.714, 0.429, 0]);
   const best = E.team(d, { mode: 10, formation: "best" });
   assert.ok(E.FORMATIONS.some(f => f.name === best.formation));
 });
@@ -410,7 +415,7 @@ test("own skills count by what they do and where the player plays", () => {
   const r = E.team(d, { mode: 5, ...SK_ONLY });
   const row = r.rows.find(x => x.id === "6");
   assert.ok(row && row.role === "FW", "a big shooter plays up front, whatever its recommended positions");
-  assert.ok(Math.abs(row.skill - 3) < 1e-9);
+  assert.ok(Math.abs(row.skill - 1) < 1e-9, "the biggest skills of any card score 1");
   // Skills off: no skill points.
   const none = E.team(d, { mode: 5, kLink: 0, kSkill: 0 });
   assert.equal(none.skillPts, 0);
@@ -526,13 +531,17 @@ test("the captain is the best ball carrier with attacking skills who isn't a DF,
   assert.equal(r.rows[0].captain, true, "captain is listed first (leftmost)");
   assert.notEqual(cap[0].role, "DF");
   assert.equal(r.captain, cap[0].id);
-  const cv = x => x.carry + E.SKILL_K * x.att;
-  for (const x of r.rows) if (x.role !== "DF") assert.ok(cv(cap[0]) >= cv(x) - 1e-12);
-  assert.ok(Math.abs(r.capPts - E.CAP_K * cv(cap[0])) < 1e-9);
-  // Ball carrying uses the trained-stat estimate (half Speed/Physical/Technical, half Kick Power).
-  assert.ok(cap[0].carry > 0 && cap[0].carry <= 1);
-  // With stats left out of the captain, attacking skills decide: the shooter (4).
+  // Attacking skills decide (against your best attacker = 1); trained stats are off, so ball carrying adds nothing.
+  for (const x of r.rows) if (x.role !== "DF") assert.ok(cap[0].att >= x.att - 1e-12);
+  assert.ok(Math.abs(r.capPts - E.CAP_K * cap[0].att) < 1e-9);
+  assert.equal(cap[0].carry, 0);
   assert.equal(E.team(d, { mode: 5, ...SK_ONLY }).captain, "4");
+  // With trained stats on, ball carrying (half Speed/Physical/Technical, half Kick Power) adds × the stat weight.
+  const ws = E.team(d, { mode: 5, kLink: 0, kStat: 1 });
+  const wc = ws.rows.find(x => x.captain);
+  assert.ok(wc.carry > 0 && wc.carry <= 1);
+  for (const x of ws.rows) if (x.role !== "DF") assert.ok(wc.att + wc.carry >= x.att + x.carry - 1e-12);
+  assert.ok(Math.abs(ws.capPts - E.CAP_K * (wc.att + wc.carry)) < 1e-9);
   // Picking a captain yourself.
   const other = r.rows.find(x => !x.captain).id;
   const p = E.team(d, { mode: 5, kLink: 0, captain: other, lock: [other] });
@@ -854,7 +863,7 @@ test("5v5 needs an MF and uses no position ratings, only a recommended role; 10v
   const d = E.compact(teamFixture());
   const r = E.team(d, { mode: 5, kLink: 0 });
   assert.ok(r.rows.some(x => x.role === "MF"));
-  for (const x of r.rows) { assert.equal(x.rank, ""); assert.ok(Math.abs(x.stat - x.fit) < 1e-12); }
+  for (const x of r.rows) { assert.equal(x.rank, ""); assert.equal(x.stat, 0); }
   // A shape saved before every team needed an MF counts as "best".
   const old = E.team(d, { mode: 5, kLink: 0, formation: "2-0-3" });
   assert.ok(E.SHAPES5.some(s => s.name === old.formation));
@@ -864,9 +873,37 @@ test("5v5 needs an MF and uses no position ratings, only a recommended role; 10v
   const c5 = E.compact(raw);
   assert.ok(Math.abs(E.team(c5, { mode: 5, kLink: 0 }).total - r.total) < 1e-9);
   assert.ok(E.team(c5, { mode: 10, kLink: 0 }).total < E.team(d, { mode: 10, kLink: 0 }).total, "but they do in 10v10");
-  // A card with no positions listed counts as natural everywhere; with the natural-role weight at 0 positions don't count.
+  // A card with no positions listed counts as rated everywhere; with the tier weight at 0 positions don't count.
   assert.deepEqual([...E.naturalRoles({ ap: {} })], [true, true, true]);
   assert.deepEqual([...E.naturalRoles({ ap: { OMF: "A", RMF: "A" } })], [false, true, false]);
-  const flat = E.team(d, { mode: 5, kLink: 0, kNat: 0 });
-  assert.ok(flat.rows.every(x => x.base === 0));
+  const flat = E.team(d, { mode: 5, kLink: 0, kTier: 0 });
+  assert.ok(flat.rows.every(x => x.tierPts === 0));
+});
+
+test("the 5v5 tier is the position Game8's chart lists the card in, and you can change it", () => {
+  // The chart's picks are always one of the card's rated positions; cards not on it are "-".
+  assert.ok(Object.values(E.G8_5V5).every(v => ["FW", "MF", "DF", "-"].includes(v)));
+  const c = { ap: { OMF: "S", CF: "A" } };
+  // A card the chart doesn't cover counts every rated position in full.
+  assert.deepEqual([...E.tier5(c, "77", {})], [1, 1, 0]);
+  // Your own pick: that position is the top tier, another rated one counts less, an unrated one nothing.
+  assert.deepEqual([...E.tier5(c, "77", { 77: "FW" })], [1, E.TIER5_OTHER, 0]);
+  assert.deepEqual([...E.tier5(c, "77", { 77: "-" })], [E.TIER5_OTHER, E.TIER5_OTHER, 0]);
+  assert.equal(E.pick5("77", { 77: "bad" }), "", "a bad value means the chart's");
+  const [id, pos] = Object.entries(E.G8_5V5).find(([, v]) => v === "FW");
+  assert.equal(E.pick5(id, {}), "FW");
+  assert.equal(E.pick5(id, { [id]: "DF" }), "DF");
+  // In the team: picking card 4 (a shooter rated CF/RWG) as DF on the chart moves it back, and the tier shows why.
+  const d = E.compact(teamFixture());
+  const base = E.team(d, { mode: 5, kLink: 0 });
+  assert.ok(base.rows.every(x => x.tier === 1), "with nothing set, everyone plays a rated position");
+  const mine = { 1: "DF", 2: "DF", 3: "MF", 4: "FW", 5: "MF", 6: "DF", 7: "MF", 8: "FW" };
+  const r = E.team(d, { mode: 5, kLink: 0, pick5: mine });
+  for (const x of r.rows) { assert.equal(x.pick, mine[x.id]); assert.equal(x.role, x.pick, "everyone plays their Game8 position"); assert.equal(x.tierPts, E.TIER_K); }
+  // Your setting wins, even for a position the card isn't rated for: the shooter set to MF plays MF at the top tier,
+  // and at FW (rated, but not its Game8 position) it would count less.
+  const moved = E.team(d, { mode: 5, kLink: 0, pick5: { ...mine, 4: "MF" } });
+  const row = moved.rows.find(x => x.id === "4");
+  assert.ok(row && row.role === "MF" && row.tier === 1);
+  assert.deepEqual([...E.tier5(d.chars["4"], "4", { 4: "MF" })], [E.TIER5_OTHER, 1, 0]);
 });
