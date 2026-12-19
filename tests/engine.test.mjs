@@ -867,11 +867,20 @@ test("5v5 needs an MF and uses no position ratings, only a recommended role; 10v
   // A shape saved before every team needed an MF counts as "best".
   const old = E.team(d, { mode: 5, kLink: 0, formation: "2-0-3" });
   assert.ok(E.SHAPES5.some(s => s.name === old.formation));
-  // Ratings don't matter in 5v5: every rating C scores the same.
+  // With ratings left out of 5v5, every rating C scores the same.
   const raw = teamFixture();
   for (const c of Object.values(raw.characters)) c.positionAptitude = (c.positionAptitude || []).map(a => ({ ...a, rank: "C" }));
   const c5 = E.compact(raw);
-  assert.ok(Math.abs(E.team(c5, { mode: 5, kLink: 0 }).total - r.total) < 1e-9);
+  const r0 = E.team(d, { mode: 5, kLink: 0, rate5: false });
+  assert.ok(Math.abs(E.team(c5, { mode: 5, kLink: 0, rate5: false }).total - r0.total) < 1e-9);
+  // By default the 5v5 tier is × each card's best rating (on the 10v10 scale), so all-C cards score less.
+  for (const x of r.rows) { assert.equal(x.best, E.bestRank(d.chars[x.id])); }
+  assert.ok(E.team(c5, { mode: 5, kLink: 0 }).total < r.total);
+  assert.equal(E.bestRank({ ap: { CF: "A", OMF: "S" } }), "S");
+  assert.equal(E.bestRank({ ap: {} }), "");
+  assert.deepEqual([...E.tier5({ ap: { OMF: "S", CF: "A" } }, "77", { 77: "FW" }, true)], [1, E.TIER5_OTHER, 0]);
+  const a = E.tier5({ ap: { CF: "A" } }, "77", { 77: "FW" }, true);
+  assert.ok(Math.abs(a[0] - E.tier10("A")) < 1e-12 && a[1] === 0);
   assert.ok(E.team(c5, { mode: 10, kLink: 0 }).total < E.team(d, { mode: 10, kLink: 0 }).total, "but they do in 10v10");
   // A card with no positions listed counts as rated everywhere; with the tier weight at 0 positions don't count.
   assert.deepEqual([...E.naturalRoles({ ap: {} })], [true, true, true]);
@@ -895,14 +904,14 @@ test("the 5v5 tier is the position Game8's chart lists the card in, and you can 
   assert.equal(E.pick5(id, { [id]: "DF" }), "DF");
   // In the team: picking card 4 (a shooter rated CF/RWG) as DF on the chart moves it back, and the tier shows why.
   const d = E.compact(teamFixture());
-  const base = E.team(d, { mode: 5, kLink: 0 });
+  const base = E.team(d, { mode: 5, kLink: 0, rate5: false });
   assert.ok(base.rows.every(x => x.tier === 1), "with nothing set, everyone plays a rated position");
   const mine = { 1: "DF", 2: "DF", 3: "MF", 4: "FW", 5: "MF", 6: "DF", 7: "MF", 8: "FW" };
-  const r = E.team(d, { mode: 5, kLink: 0, pick5: mine });
+  const r = E.team(d, { mode: 5, kLink: 0, pick5: mine, rate5: false });
   for (const x of r.rows) { assert.equal(x.pick, mine[x.id]); assert.equal(x.role, x.pick, "everyone plays their Game8 position"); assert.equal(x.tierPts, E.TIER_K); }
   // Your setting wins, even for a position the card isn't rated for: the shooter set to MF plays MF at the top tier,
   // and at FW (rated, but not its Game8 position) it would count less.
-  const moved = E.team(d, { mode: 5, kLink: 0, pick5: { ...mine, 4: "MF" } });
+  const moved = E.team(d, { mode: 5, kLink: 0, pick5: { ...mine, 4: "MF" }, rate5: false });
   const row = moved.rows.find(x => x.id === "4");
   assert.ok(row && row.role === "MF" && row.tier === 1);
   assert.deepEqual([...E.tier5(d.chars["4"], "4", { 4: "MF" })], [E.TIER5_OTHER, 1, 0]);
