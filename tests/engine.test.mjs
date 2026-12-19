@@ -609,6 +609,24 @@ test("the best advisor joins, but never as the same person as a player", () => {
   assert.ok(r.upgrades.advs.some(x => x.id === "24") || r.upgrades.advs.length === 0);
 });
 
+test("Top growth first chases the fastest-growing stat, then the next, and the rest a little", () => {
+  // Growth 3.6 / 2.4 / 1.2: weights on growth so that what it chases is 1, 0.5 and 0.1.
+  const g = [1.2, 3.6, 1.2, 1.2, 1.2, 2.4];
+  const rel = E.focusWeights(g).map((w, i) => w * g[i]);
+  assert.deepEqual(rel.map(v => +v.toFixed(9)), [E.FOCUS_REST, 1, E.FOCUS_REST, E.FOCUS_REST, E.FOCUS_REST, E.FOCUS_2ND]);
+  // Even growth: everything counts the same.
+  assert.deepEqual([...E.focusWeights([1, 1, 1, 1, 1, 1])], [1, 1, 1, 1, 1, 1]);
+  // In a build: the character's top growth stat is chased at 100, and a card for it beats an equal card for another stat.
+  const d = E.compact(fixture());
+  const id = d.owned.chars[0];
+  const gr = E.growth(d.chars[id], E.cardLevel(d, id).level);
+  const r = E.build(d, { mainId: id, goal: "growth" });
+  const top = gr.indexOf(Math.max(...gr));
+  assert.equal(r.ctx.rel[top], 1);
+  const second = [...new Set(gr)].sort((a, b) => b - a)[1];
+  if (second !== undefined) r.ctx.rel.forEach((v, i) => { if (gr[i] < gr[top]) assert.ok(Math.abs(v - (gr[i] === second ? E.FOCUS_2ND : E.FOCUS_REST)) < 1e-9); });
+});
+
 test("goals turn into stat weights: total, a role's mix (main stat doubled), or your own", () => {
   assert.deepEqual([...E.goalWeights("total")], [1, 1, 1, 1, 1, 1]);
   // (Stamina and Intelligence count a little in every role.)
