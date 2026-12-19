@@ -44,6 +44,8 @@ button{min-height:44px;border-radius:10px;border:1px solid var(--line);backgroun
 .muted{color:var(--muted)}
 .small{font-size:.9rem}
 .note{background:var(--warnbg);border-color:var(--warnline)}
+.alert{background:var(--warnbg);border:2px solid var(--warnline);border-radius:12px;padding:10px 12px;margin:0 0 12px}
+.alert b{display:block;margin-bottom:2px}
 .total{font:800 2.2rem/1 var(--display);color:var(--acc)}
 .pick{border-top:1px solid var(--line);padding:10px 0}
 .pick:first-of-type{border-top:0;padding-top:0}
@@ -90,6 +92,7 @@ footer{color:var(--muted);font-size:.9rem;padding:4px 2px}
 
   <section aria-labelledby="h-data">
     <h2 id="h-data">Your cards</h2>
+    <div id="reloadnote" class="alert small" role="status" hidden></div>
     <p id="status" class="small">Load your bluelockdb file to start.</p>
     <label for="file" id="filelabel">bluelockdb files (.json)</label>
     <input id="file" type="file" accept=".json,application/json" multiple>
@@ -125,6 +128,7 @@ footer{color:var(--muted);font-size:.9rem;padding:4px 2px}
       <div style="grid-column:1/-1"><label for="scenario">Scenario</label><select id="scenario"></select></div>
       <div style="grid-column:1/-1"><label for="drill">Training I do every turn</label><select id="drill"></select></div>
       <div><label for="flv">Friend's card level</label><input id="flv" type="number" inputmode="numeric" min="1" max="150"></div>
+      <div><label for="slots">Support card slots unlocked</label><select id="slots"><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></div>
     </div>
     <h3>Goal</h3>
     <div class="seg" role="group" aria-label="Goal">
@@ -178,7 +182,7 @@ footer{color:var(--muted);font-size:.9rem;padding:4px 2px}
       <div><label for="klink">How much each link skill counts</label><input id="klink" type="number" inputmode="decimal" min="0" max="3" step="0.05"></div>
       <div><label for="kcap">How much the captain counts</label><input id="kcap" type="number" inputmode="decimal" min="0" max="3" step="0.05"></div>
     </div>
-    <p class="muted small" style="margin-top:8px">The best card in your file for a position, at max level, is 10 points (×1.2 with an S rating), so levelling up only adds points. The captain (the leftmost player, who starts with the ball) adds their ball-carrying × the captain weight: the best carrier in your file at max level × 0.3 = 3 points. Skills add their strength × trigger chance × the weights above (0.025 and 0.05 are estimates, kept low because stats work in every play and skills only trigger now and then). Raise them if skills win your matches.</p>
+    <p class="muted small" style="margin-top:8px">The best card in your file for a position, at max level, is 10 points (in 10v10, ×1.2 with an S rating; 5v5 has no position ratings), so levelling up only adds points. The captain (the leftmost player, who starts with the ball) adds their ball-carrying × the captain weight: the best carrier in your file at max level × 0.3 = 3 points. Skills add their strength × trigger chance × the weights above (0.025 and 0.05 are estimates, kept low because stats work in every play and skills only trigger now and then). Raise them if skills win your matches.</p>
     <details style="margin:8px 0">
       <summary>What each position counts</summary>
       <p class="muted small">How much each stat counts for a player in that role, at the card's level. The defaults follow bluelockdb's match mechanics (see How it decides); the exact mix is an estimate.</p>
@@ -198,35 +202,36 @@ footer{color:var(--muted);font-size:.9rem;padding:4px 2px}
     <h2 id="h-how">How it decides</h2>
     <ul>
       <li><b>Card data:</b> every ability and its value at each level comes from your bluelockdb files (cards and advisors), and so do your owned cards and their levels.</li>
-      <li><b>Squad:</b> 4 support players, 1 friend, 1 advisor, 4 support cards and 1 Ex card, with no character used twice (the advisor included), as in bluelockdb's Training Squad. The friend can be any card in the file, at the level you set. Backup friends are the next best characters, each with the squad re-picked around them; Can't borrow leaves a character out until you show all again.</li>
+      <li><b>Squad:</b> 4 support players, 1 friend, 1 advisor, up to 4 support cards (the slots you've unlocked; the game unlocks them by Team Rank) and 1 Ex card, with no character used twice (the advisor included), as in bluelockdb's Training Squad and the game's Help (Edit Support). The friend can be any card in the file, at the level you set. Backup friends are the next best characters, each with the squad re-picked around them; Can't borrow leaves a character out until you show all again.</li>
       <li><b>Stats:</b> your character's growth rate for each stat at its level (from the file) times the goal. <i>Most total stats</i> counts every stat the same, so the fastest-growing stats lead. <i>Team position</i> doubles the main stat of the role it plays and raises the role's other stats in proportion (the same mix the Online team uses, under What each position counts), read from your Online team line-up or picked by you. <i>Custom</i> uses your own numbers. Boosts to the top stat count in full, others in proportion, as shown under What it's chasing.</li>
-      <li><b>Abilities:</b> every one counts: Training, Drill and Constant boosts, growth rate up, Special Lecture Bonus, Training Bonus, Lecture and Special Training rates, Extra Bonus, Skill Level Up and drill Limit Breaks. FLOW points count only in the PLAN: FLOW scenarios, where FLOW powers the CHALLENGE bonuses (Boostroom guide).</li>
+      <li><b>Abilities:</b> every one counts: Training, Drill and Constant boosts, growth rate up, Special Lecture Bonus, Training Bonus, Lecture and Special Training rates, Extra Bonus, Skill Level Up and drill Limit Breaks. A character's Scenario Boost ability counts only in the scenario it names: PLAN: FLOW and Challenge has one, and PLAN: FLOW and Challenge W has none (the game's Help, scenario Details). FLOW points count only in the PLAN: FLOW scenarios, where FLOW powers the CHALLENGE bonuses (Boostroom guide), and they count more in the W version (1 instead of 0.5, an estimate), because there the CHALLENGE Zone multiplies training stats by your FLOW Level every turn and the Ex CHALLENGE Zone adds 100% to FLOW points after the Checkpoint (the game's Help).</li>
       <li><b>Unique abilities:</b> the ability named after each card (such as a card's own bonus set that unlocks at level 80) is read from the breakdown your file gives for it, and each part counts like the abilities above. Its Practice Match Bonus and Event Stat Boost Up parts aren't counted.</li>
       <li><b>Advisors:</b> an advisor's abilities count like a support card's. Its support events count too: your file lists each chapter's stats and FLOW points from the level it starts at (base, level 100, level 150), and the choice worth most to you is taken. They may not all come up in a run, so they count half (an estimate). Skills from events aren't counted.</li>
       <li><b>Ex card:</b> its abilities, unique ability and training cards count like a support card's. Its Special Event counts only in the scenario it names: the Ex cards' "EX [...]" events name PLAN: FLOW and Challenge, so they don't count in PLAN: FLOW and Challenge W. Those events are guaranteed, so their FLOW points count in full, and their Inspiration (such as "Dribbling Training Stats boost 100%", higher at levels 65, 80 and 100) counts like that training's own boost, if it's the one you do. Support Events on Ex and support cards (their stats, turns and Inspiration growth) aren't counted.</li>
-      <li><b>Training cards:</b> the Special Training cards each support player, friend, support card and Ex card brings, read from their descriptions in your file: the stats each one raises, its size (such as "200% of a regular Training Card"), the level it unlocks at, guaranteed turn extensions and FLOW points. Each card's tiers count only the highest one unlocked, as bluelockdb's card pages show them. A card counts its size times how much of what you're chasing it trains, against the biggest training card in the file. Older cards that say "20x a Gold Training Card" count as 200%; Card Union cards count half, once-a-run cards a third, and each guaranteed extra turn like half a regular training. Condition, Extra Bonus stages and skill chances on training cards aren't counted.</li>
-      <li><b>Training you do every turn:</b> your file names five trainings in their own abilities (drill boosts, drill Extra Bonus, drill Special Training rates and drill Limit Breaks): Blue Lock Man Shot Practice (Kick Power), Dribbling Training (Technical), Exercise Machine (Physical and Stamina), Mental Imagery Training (Intelligence) and Ultra Shuttle Run (Speed), with the stats their drill boosts raise. If you do the same one every turn, only that training's own abilities count. "Pick it for me" chooses the one whose stats you're chasing most. "I mix trainings" counts them all.</li>
+      <li><b>Training cards:</b> the Special Training cards each support player, friend, support card and Ex card brings, read from their descriptions in your file: the stats each one raises, its size (such as "200% of a regular Training Card"), the level it unlocks at, guaranteed turn extensions and FLOW points. Each card's tiers count only the highest one unlocked, as bluelockdb's card pages show them. A card counts its size times how much of what you're chasing it trains, against the biggest training card in the file. Older cards that say "20x a Gold Training Card" count as 200%; once-a-run cards count a third. Card Union cards (FLOW and UNION cards) count half for each Card Union in a run: one in PLAN: FLOW and Challenge, two in its W version (a Card Union and an Ex Card Union), none in other scenarios (the game's Help). Each guaranteed extra turn counts like half a normal turn on your training, and the squad's extra turns stop counting past 10, the most the game allows in a run (the game's Help); if the character you train is Lv 100, its own cards bring their extra turns too and use up part of the 10. Extra Bonus stages and skill chances on training cards aren't counted.</li>
+      <li><b>Not counted: Condition.</b> The game's Help says better Condition means bigger gains from training, Green and Silver cards recover it and Purple cards cost a lot of it, but it gives no numbers, so cards aren't scored on it. Green and Silver cards may be worth a little more than shown.</li>
+      <li><b>Training you do every turn:</b> your file names five trainings in their own abilities (drill boosts, drill Extra Bonus, drill Special Training rates and drill Limit Breaks): Blue Lock Man Shot Practice (Kick Power), Dribbling Training (Technical), Exercise Machine (Physical and Stamina), Mental Imagery Training (Intelligence) and Ultra Shuttle Run (Speed), with the stats their drill boosts raise. If you do the same one every turn, only that training's own abilities count. "Pick it for me" chooses the one whose drill-boost stats you're chasing most. "I mix trainings" counts them all. A normal turn raises more stats than that: the game's Help lists Blue Lock Man Shot Practice as Kick Power, Technical, Physical and Intelligence; Dribbling Training as Technical, Speed, Physical and Kick Power; Exercise Machine as Physical, Stamina and Speed; Mental Imagery Training as Intelligence, Technical and Stamina; and Ultra Shuttle Run as Speed, Stamina and Kick Power (the training cards on each list the same stats). So a normal turn counts like one regular training card on all of them.</li>
       <li><b>Which training a card is on:</b> the first stat its description lists (Kick Power: Blue Lock Man Shot Practice; Technical: Dribbling Training; Physical: Exercise Machine; Intelligence: Mental Imagery Training; Speed: Ultra Shuttle Run). Every card in the file that names its training (Long Range Shot Practice, Rondo Training, Harness Training, Positive Thinking and Sprint Dash switch to those five) agrees with this.</li>
-      <li><b>Training cards to click:</b> the training cards your squad brings, at each card's level, ranked by the stats you're chasing that each one trains times its size, plus half a turn's worth for each guaranteed extra turn. A Card Union or once-a-run card ranks by what it gives when it does show up. One is worth leaving your training for if it beats a normal turn there, counted as one regular card on that training's stats (an estimate).</li>
-      <li><b>Special Events:</b> read from each support and Ex card's description: the scenario it names (PLAN: FLOW and Challenge W, PLAN: FLOW and Challenge, or both; one that names none counts in either), the players it needs, how often it occurs, and its FLOW points, stats and Inspiration. An event that needs certain players (such as Reo or Nagi) counts only when one of them is in the squad, so the builder tries squads that include them; a card title in the condition means that card. Only your own support players (or the character you train) count, not the borrowed friend, since it isn't clear the friend does. A guaranteed event counts in full; one that only may occur counts half each time it can occur (an estimate). Events with the same name (such as UNIVERSE, on many cards) count once per squad, and a CHAIN event counts its one-card reward. FLOW points from events, training cards and abilities share one scale: the most any one card gives in that scenario. Event stats count against the most any one event or advisor gives.</li>
+      <li><b>Training cards to click:</b> the training cards your squad brings, at each card's level, ranked by the stats you're chasing that each one trains times its size, plus half a normal turn for each guaranteed extra turn (less once your squad is past the cap of 10). A Card Union or once-a-run card ranks by what it gives when it does show up; Card Union cards aren't listed in scenarios without a Card Union. One is worth leaving your training for if it beats a normal turn there: one regular training card on every stat your training raises (an estimate; the game doesn't say how a turn splits its gains between stats).</li>
+      <li><b>Special Events:</b> read from each support and Ex card's description: the scenario it names (PLAN: FLOW and Challenge W, PLAN: FLOW and Challenge, or both; one that names none counts in either), the players it needs, how often it occurs, and its FLOW points, stats and Inspiration. An event that needs certain players (such as Reo or Nagi) counts only when one of them is in the squad, so the builder tries squads that include them; a card title in the condition means that card. Only your own support players (or the character you train) count, not the borrowed friend: the game's Help says a friend's own abilities and events count like your support players', but not whether the friend meets another card's event condition. A guaranteed event counts in full; one that only may occur counts half each time it can occur (an estimate). Events with the same name (such as UNIVERSE, on many cards) count once per squad, and a CHAIN event counts its one-card reward. FLOW points from events, training cards and abilities share one scale: the most any one card gives in that scenario. Event stats count against the most any one event or advisor gives.</li>
       <li><b>My cards:</b> what you own and your levels come from your file at first; anything you change in My cards replaces it, and a file you load later adds its cards to the saved ones and keeps your changes for cards you already had. A file with only a few cards is put on the same stat scale as your saved cards.</li>
-      <li><b>Search:</b> it tries every set of 4 from your best 8 support cards (plus up to 4 more whose Special Events add something in that scenario) with the best card of each of your top 12 friend characters, fills the support players best-first (and with the players an event needs), picks the Ex card with each squad, then keeps the highest total.</li>
+      <li><b>Search:</b> it tries every set of support cards from your best 8 (by points, and by points once a squad is past the cap on extra turns, so up to 16; plus up to 4 more whose Special Events add something in that scenario) with the best card of each of your top 12 friend characters (both ways), fills the support players best-first (both ways, and with the players an event needs), picks the Ex card and advisor together with each squad, then keeps the highest total.</li>
     </ul>
     <h3>Online team</h3>
     <ul>
       <li><b>Card level:</b> a card's match stats are its base stats plus its level curve, added to every stat, as bluelockdb's card pages show them. Your levels come from your file; a card without one counts as level 50. Training results aren't in the file, so they don't count.</li>
-      <li><b>What each stat does</b> (bluelockdb's match mechanics): Kick Power drives shots. Speed + Technical decide whether a defender blocks a shot. Physical wins loose balls. Each defender duels a dribbler with their best of Speed, Physical and Technical. Intelligence doesn't enter these; it changes how often skills trigger.</li>
-      <li><b>Player in a position:</b> the role's stat mix (FW, MF or DF, under What each position counts) at the card's level, as a share of the best card in the file for that role at max level, times the position rating: S ×1.2, A ×1.1, B ×1, C ×0.8, no rating ×0.5 (bluelockdb's Team Builder values). Ratings come from each card's recommended positions in your file. In 5v5 the best rating among that role's positions counts.</li>
+      <li><b>What each stat does</b> (bluelockdb's match mechanics): Kick Power drives shots. Speed + Technical decide whether a defender blocks a shot. Physical wins loose balls. Each defender duels a dribbler with their best of Speed, Physical and Technical. The game's Help adds: Intelligence raises Interceptions, Blocking and how often skills trigger (and in Rank, Club and League matches, more team Intelligence means a stronger Blue Lock Man); Stamina runs down with every action and with match time, and a player performs worse once it's low. So each position's default mix gives Stamina 0.1 and Intelligence 0.1 (FW) or 0.25 (MF, DF), against 1 for the main stat (estimates; change them under What each position counts).</li>
+      <li><b>Player in a position:</b> the role's stat mix (FW, MF or DF, under What each position counts) at the card's level, as a share of the best card in the file for that role at max level, times the position rating in 10v10: S ×1.2, A ×1.1, B ×1, C ×0.8, no rating ×0.5 (bluelockdb's Team Builder values). Ratings come from each card's recommended positions in your file. 5v5 has no rating bonus or penalty: the game's Help says Position Aptitude isn't applied in 5v5 matches.</li>
       <li><b>Captain:</b> the leftmost player is the captain and starts with the ball at kickoff and on restarts; being captain gives no stat bonus (<a href="https://gamerch.com/bluelockpwc/630508">Gamerch</a>, <a href="https://boostroom.com/blog/blue-lock-pwc-team-building-guide-best-lineups-roles-and-synergies">BoostRoom</a>). The guides say to pick an FW or MF, since a DF captain often wastes the attack. So the builder makes the best ball carrier who isn't playing DF the captain, and the search counts it: ball carrying is half the average of Speed, Physical and Technical (to get past the first defender, who duels on one of those) and half Kick Power (to finish), as a share of the best card in your file at max level, times the captain weight (0.3, an estimate). You can pick the captain yourself. 10v10 is assumed to work the same way. A saved bluelockdb team's first card is its captain.</li>
-      <li><b>5v5 shape:</b> no fixed slots. "Best for my cards" tries every split with at least one FW and one DF and keeps the highest total; you can also pick one.</li>
+      <li><b>5v5 shape:</b> no fixed slots. "Best for my cards" tries every split with at least one FW, one MF and one DF (the game's Help, Edit Team) and keeps the highest total; you can also pick one.</li>
       <li><b>Two 5v5 teams:</b> no card plays in both teams, and no character either unless you allow it. The builder aims for the highest combined total: it starts from the best team plus the best of what's left, and from an even draft, then keeps swapping cards between the teams and the bench while the total rises. Locked cards play in one of the two teams.</li>
       <li><b>Skills:</b> each card's own match skills, and every link skill its cards switch on (5v5 links in 5v5, 10v10 links in 10v10), count their strength times their chance to trigger, as bluelockdb rates them, times your weight. A skill's chance is then scaled from ×0.5 to ×1.1 by the player's Intelligence against the team's average (bluelockdb); the exact curve isn't published, so the builder uses 0.8 + 0.6 × (own ÷ average − 1).</li>
       <li><b>10v10:</b> formations 4-3-3, 4-2-4, 4-4-2, 3-1-4-2 and 3-4-3 (bluelockdb's Team Builder). "Best formation" tries all five.</li>
       <li><b>Search:</b> 5v5 checks every line-up of 5 different characters (your strongest 30 cards if you own more). 10v10 starts from a greedy line-up and keeps swapping players while the total rises, from 12 starts per formation. Locked cards always play; left-out cards never do. The backup is the best card not in the team for that spot, with how much the total drops.</li>
       <li><b>Stats on another scale:</b> a few cards in the file have stats on a much larger scale than the rest; those keep their stat shape at a typical total and are marked "stats estimated".</li>
     </ul>
-    <p><b>Estimates:</b> how much each kind of ability counts against the others, training cards and stats from events included (under the settings above), how often events that may not occur come up, how training cards from different eras and Card Union, once-a-run cards and extra turns compare, each position's stat mix, the skill and captain weights, the ball-carrying mix and the Intelligence curve, the friend's level, and level 50 for any card whose level isn't in your file. PLAN: FLOW and Challenge W uses the PLAN: FLOW and Challenge scenario bonuses, since the file lists only that one. Advisors are scored from your advisors file, if you load it.</p>
-    <p class="muted small">Sources: your bluelockdb export (bluelockdb.com) · <a href="https://bluelockdb.com/shot-mechanics/">bluelockdb: match mechanics</a> · <a href="https://boostroom.com/blog/blue-lock-pwc-training-guide-best-formations-stats-and-support-cards">Boostroom: Blue Lock PWC training guide</a> · <a href="https://www.gamezebo.com/walkthroughs/blue-lock-project-world-champion-guide/">Gamezebo: beginner guide</a></p>
+    <p><b>Estimates:</b> how much each kind of ability counts against the others, training cards, stats from events and FLOW points in each PLAN: FLOW scenario included (under the settings above), how often events that may not occur come up, how training cards from different eras and Card Union, once-a-run cards and extra turns compare, each position's stat mix (Stamina and Intelligence included), the skill and captain weights, the ball-carrying mix and the Intelligence curve, the friend's level, and level 50 for any card whose level isn't in your file. Advisors are scored from your advisors file, if you load it.</p>
+    <p class="muted small">Sources: your bluelockdb export (bluelockdb.com) · the game's in-game Help (Training, Edit Support, Edit Team, match and scenario Details screens, as of Dec 18, 2026) · <a href="https://bluelockdb.com/shot-mechanics/">bluelockdb: match mechanics</a> · <a href="https://boostroom.com/blog/blue-lock-pwc-training-guide-best-formations-stats-and-support-cards">Boostroom: Blue Lock PWC training guide</a> · <a href="https://www.gamezebo.com/walkthroughs/blue-lock-project-world-champion-guide/">Gamezebo: beginner guide</a></p>
   </section>
 
   <footer>Fan-made. Not affiliated with Blue Lock, the game's makers or bluelockdb.</footer>
@@ -244,23 +249,28 @@ const ENGINE = (() => {
   const KINDS = {
     T: "Training boost (when on the drill)", D: "Drill boost", C: "Constant boost", G: "Growth rate up",
     SLB: "Special Lecture Bonus", TB: "Training Bonus", LR: "Lecture Rate Up", STR: "Special Training rate up",
-    EB: "Extra Bonus", SK: "Skill Level Up", LB: "Drill Limit Break", FLOW: "FLOW points", TC: "Training cards",
-    EV: "Stats from events",
+    EB: "Extra Bonus", SK: "Skill Level Up", LB: "Drill Limit Break", FLOW: "FLOW points (PLAN: FLOW and Challenge)",
+    FLOWW: "FLOW points (PLAN: FLOW and Challenge W)", TC: "Training cards", EV: "Stats from events",
   };
   const STAT_KINDS = ["T", "D", "C", "G"];
-  // The five trainings (drills) named in the export's drill abilities, and the stats their drill boosts raise.
+  // The five trainings (drills) named in the export's drill abilities, the stats their drill boosts raise (`st`), and
+  // every stat a turn on them raises (`menu`, from the game's Help; training cards on them list the same stats).
   const DRILLS = [
-    { name: "Blue Lock Man Shot Practice", st: [5] },
-    { name: "Dribbling Training", st: [3] },
-    { name: "Exercise Machine", st: [2, 0] },
-    { name: "Mental Imagery Training", st: [4] },
-    { name: "Ultra Shuttle Run", st: [1] },
+    { name: "Blue Lock Man Shot Practice", st: [5], menu: [5, 3, 2, 4] },
+    { name: "Dribbling Training", st: [3], menu: [3, 1, 2, 5] },
+    { name: "Exercise Machine", st: [2, 0], menu: [2, 0, 1] },
+    { name: "Mental Imagery Training", st: [4], menu: [4, 3, 0] },
+    { name: "Ultra Shuttle Run", st: [1], menu: [1, 0, 5] },
   ];
   const drillOf = name => { const n = name.toLowerCase(); return DRILLS.findIndex(d => n.startsWith(d.name.toLowerCase() + " ")); };
   const FLOW_KINDS = ["FF", "FM", "FS"];
   // How much each kind of ability counts, relative to the best card of that kind (estimates; the page lets you change them).
-  const DEFAULT_K = { T: 1, D: 1, C: 1, G: 1, SLB: 1, TB: 1, LR: 0.5, STR: 0.5, EB: 0.5, SK: 0.25, LB: 0.25, FLOW: 0.5, TC: 1, EV: 0.5 };
-  const FLOW_MODES = ["PLAN: FLOW and Challenge W", "PLAN: FLOW and Challenge"];
+  // FLOW points count more in PLAN: FLOW and Challenge W (an estimate): the game's Help says its CHALLENGE Zone multiplies
+  // training stats by your FLOW Level every turn, its Ex CHALLENGE Zone adds 100% to FLOW points after the Checkpoint,
+  // and it has two Card Unions.
+  const DEFAULT_K = { T: 1, D: 1, C: 1, G: 1, SLB: 1, TB: 1, LR: 0.5, STR: 0.5, EB: 0.5, SK: 0.25, LB: 0.25, FLOW: 0.5, FLOWW: 1, TC: 1, EV: 0.5 };
+  const W_MODE = "PLAN: FLOW and Challenge W";
+  const FLOW_MODES = [W_MODE, "PLAN: FLOW and Challenge"];
   // Saved data made before unique abilities, Special Events and advisor events were read has a lower number.
   const REV = 5;
 
@@ -407,9 +417,13 @@ const ENGINE = (() => {
   // guaranteed turn extensions and FLOW points.
   const TC_STAT = [["Stamina", 0], ["Speed", 1], ["Physical", 2], ["Technical", 3], ["Technique", 3], ["Intelligence", 4], ["Kick Power", 5]];
   const GOLD_REG = 0.1; // estimate: older cards say "20x a Gold Training Card"; this puts them in line with the "200% of a regular card" ones
-  const UNION_K = 0.5;  // estimate: a Card Union card only shows up during a Card Union
+  const UNION_K = 0.5;  // estimate: a Card Union card only shows up during a Card Union, so it counts half for each one in a run
+  // Card Unions in a run (the game's Help, scenario Details): one in PLAN: FLOW and Challenge, two in its W version
+  // (a Card Union and an Ex Card Union); the other scenarios have none.
+  const unionsIn = mode => (mode === W_MODE ? 2 : FLOW_MODES.includes(mode) ? 1 : 0);
   const ONCE_K = 1 / 3; // estimate: a card that appears only once counts a third, as if other cards show up about 3 times a run
-  const TURN_K = 0.5;   // estimate: each guaranteed extra turn counts like half a regular training (extensions can overlap)
+  const TURN_K = 0.5;   // estimate: each guaranteed extra turn counts like half a normal turn on your training
+  const TURN_CAP = 10;  // the game's Help: at most 10 Turn extensions in total from Players and Special Support Cards
   const EVENT_K = 0.5;  // estimate: a Special Event "occurs up to 1 time" and isn't guaranteed, so its FLOW points count half
   function trainingCards(list) {
     list = Array.isArray(list) ? list : [];
@@ -446,9 +460,9 @@ const ENGINE = (() => {
     return [...out, ...top.values()];
   }
   // How often a training card counts (less for Card Union and once-only cards), and its size: its stats multiplier
-  // plus guaranteed extra turns.
-  const tcOdds = t => (t.cu ? UNION_K : 1) * (t.once ? ONCE_K : 1);
-  const tcSize = t => tcOdds(t) * (t.m + TURN_K * t.tn);
+  // plus guaranteed extra turns. `unions` is how many Card Unions the scenario has (1 when sizing cards for the file).
+  const tcOdds = (t, unions = 1) => (t.cu ? UNION_K * unions : 1) * (t.once ? ONCE_K : 1);
+  const tcSize = (t, unions = 1) => tcOdds(t, unions) * (t.m + TURN_K * t.tn);
 
   function compact(raw, refTotal) {
     if (!raw || typeof raw !== "object" || !raw.characters || !raw.supportCards) throw new Error("This doesn't look like a bluelockdb export: it needs characters and supportCards.");
@@ -678,21 +692,32 @@ const ENGINE = (() => {
     const tot = sw.reduce((a, b) => a + b, 0) || 1;
     const k = Object.assign({}, DEFAULT_K, opts.k || {});
     const mode = opts.scenario || "";
-    const scMode = mode === "PLAN: FLOW and Challenge W" ? "PLAN: FLOW and Challenge" : mode;
+    // FLOW points in W have their own weight.
+    if (mode === W_MODE) k.FLOW = k.FLOWW;
     const top = Math.max(...sw) || 1;
     // A boost to the stat your character grows best counts in full; other stats count in proportion.
     const rel = sw.map(x => x / top);
     // The training you do every turn (a DRILLS index; -1 if you mix them). "auto" picks the one whose stats you chase most.
     const auto = opts.drill === "auto";
     const drill = auto ? bestDrill(rel) : DRILLS.findIndex(d => d.name === opts.drill);
+    // A normal turn on your training (the best one if you mix them), like one regular training card there: what an
+    // extra turn gives, and what a training card must beat to be worth leaving your training for.
+    const turn = drill >= 0 ? turnValue(rel, drill) : Math.max(...DRILLS.map((_, i) => turnValue(rel, i)));
     // FLOW points from every source share one scale: the most any one card gives in this scenario.
     const flowNorm = Math.max(data.norm.FS || 0, (data.norm.FSm || {})[mode] || 0) || 1;
-    return { data, main, mainId: opts.mainId, level, g, w, share: sw.map(x => x / tot), rel, k, mode, scMode, flow: FLOW_MODES.includes(mode), drill, drillAuto: auto, flowNorm };
+    return { data, main, mainId: opts.mainId, level, g, w, share: sw.map(x => x / tot), rel, k, mode, flow: FLOW_MODES.includes(mode), unions: unionsIn(mode), drill, drillAuto: auto, turn, flowNorm };
   }
-  // What one normal turn on a training is worth to you: one regular card on the stats its drill boosts raise.
+  // How much you chase the stats a training's drill boosts raise ("Pick it for me" takes the highest), and what one
+  // normal turn on it is worth: one regular card on every stat it raises.
   const drillValue = (rel, i) => DRILLS[i].st.reduce((a, s) => a + rel[s], 0);
+  const turnValue = (rel, i) => DRILLS[i].menu.reduce((a, s) => a + rel[s], 0);
   const bestDrill = rel => DRILLS.reduce((b, _, i) => (drillValue(rel, i) > drillValue(rel, b) + 1e-9 ? i : b), 0);
 
+  // Points for one guaranteed extra turn, and what a squad loses past the game's cap of 10 extra turns a run (fewer
+  // if the character you train is Lv 100 and brings its own cards with extra turns, as the game's Help says it does).
+  const turnPoints = ctx => (ctx.k.TC || 0) * TURN_K * ctx.turn / (ctx.data.norm.TC || 1);
+  const turnRoom = ctx => Math.max(0, TURN_CAP - (ctx.level >= 100 ? activeTC(ctx.main.tc, ctx.level).reduce((a, t) => a + tcOdds(t, ctx.unions) * t.tn, 0) : 0));
+  const turnCut = (ctx, ext, room) => turnPoints(ctx) * Math.max(0, ext - room);
   // What stats and FLOW points from an event are worth: stats against the most any card's events give, FLOW points
   // on the scenario's FLOW scale.
   const eventWorth = (st, fl, ctx) => (ctx.k.EV || 0) * st.reduce((a, v, i) => a + v * ctx.rel[i], 0) / (ctx.data.norm.EV || 1)
@@ -734,10 +759,17 @@ const ENGINE = (() => {
     };
     run(card, level);
     // Training cards: how much of what you're chasing each one trains, times its size.
+    // A guaranteed extra turn is worth part of a normal turn on your training; each card notes its extra turns (`ext`)
+    // and their points (`extP`), since the game allows at most 10 a run (see turnCut). A Card Union card never shows up
+    // in a scenario without Card Unions.
+    const perTurn = turnPoints(ctx);
     for (const t of activeTC(card.tc, level)) {
-      const p = (ctx.k.TC || 0) * tcSize(t) * t.st.reduce((a, s) => a + ctx.rel[s], 0) / (norm.TC || 1);
-      if (p > 0) { total += p; parts.push({ kind: "TC", s: -1, v: t.m, st: t.st, tn: t.tn, cu: t.cu, once: t.once, p }); }
-      if (ctx.flow && t.fl) take("TF", -1, t.fl * tcOdds(t), ctx.flowNorm, "FLOW");
+      const odds = tcOdds(t, ctx.unions);
+      if (!odds) continue;
+      const ext = odds * t.tn, extP = perTurn * ext;
+      const p = (ctx.k.TC || 0) * odds * t.m * t.st.reduce((a, s) => a + ctx.rel[s], 0) / (norm.TC || 1) + extP;
+      if (p > 0) { total += p; parts.push({ kind: "TC", s: -1, v: t.m, st: t.st, tn: t.tn, cu: t.cu, once: t.once, p, ext, extP }); }
+      if (ctx.flow && t.fl) take("TF", -1, t.fl * odds, ctx.flowNorm, "FLOW");
     }
     // An advisor's support events: the tier its level has reached in each chapter, taking the choice worth most to
     // you. They aren't guaranteed to come up, so they count EVENT_K.
@@ -755,7 +787,8 @@ const ENGINE = (() => {
       }
       if (p > 0) { total += p; parts.push({ kind: "EV", s: -1, v: st.reduce((a, b) => a + b, 0), stv: st, fl, p }); }
     }
-    if (isChar && card.sc && card.sc[ctx.scMode]) run(card.sc[ctx.scMode], 1);
+    // Scenario Boost abilities, only in the scenario they name (PLAN: FLOW and Challenge W has none).
+    if (isChar && card.sc && card.sc[ctx.mode]) run(card.sc[ctx.mode], 1);
     parts.sort((a, b) => b.p - a.p);
     return { total, parts };
   }
@@ -777,11 +810,18 @@ const ENGINE = (() => {
     const ctx = context(data, opts);
     const assumed = Number(opts.assumeLevel) || 50;
     const friendLevel = Number(opts.friendLevel) || 100;
+    // Special Support Card slots you've unlocked (the game unlocks up to 4 by Team Rank).
+    const nSup = Math.max(1, Math.min(SLOTS.supports, Math.round(Number(opts.supSlots)) || SLOTS.supports));
     const mainPerson = ctx.main.n;
     // The names a Special Event condition can use for a card: the character, or the card's title and the character.
     const who = id => [data.chars[id].n, `${data.chars[id].t} ${data.chars[id].n}`];
-    const char = (id, L) => { const c = data.chars[id]; const s = score(c, L, ctx, true); return { id, person: c.n, level: L, score: s.total, parts: s.parts, guessed: !data.levels[id] }; };
-    const sup = (id, L) => { const c = data.sups[id]; const s = score(c, L, ctx, false); return { id, level: L, score: s.total, parts: s.parts, guessed: !data.levels[id] }; };
+    // Each card's guaranteed extra turns and their points, and its score once the squad is past the cap of 10 (`low`).
+    const turns = (o, parts) => { o.ext = 0; o.extP = 0; for (const x of parts) if (x.ext) { o.ext += x.ext; o.extP += x.extP; } o.low = o.score - o.extP; return o; };
+    const char = (id, L) => { const c = data.chars[id]; const s = score(c, L, ctx, true); return turns({ id, person: c.n, level: L, score: s.total, parts: s.parts, guessed: !data.levels[id] }, s.parts); };
+    const sup = (id, L) => { const c = data.sups[id]; const s = score(c, L, ctx, false); return turns({ id, level: L, score: s.total, parts: s.parts, guessed: !data.levels[id] }, s.parts); };
+    const room = turnRoom(ctx);
+    const byLow = list => list.slice().sort((a, b) => b.low - a.low);
+    const firstPer = list => list.filter((f, i, arr) => arr.findIndex(x => x.person === f.person) === i);
     // Each card's Special Events that count in this scenario, worked out once per card and level. Events with the
     // same name are one event, so they share a key.
     // (An event that needs a player you don't own, and aren't training, never happens.)
@@ -804,32 +844,79 @@ const ENGINE = (() => {
 
     const owned = data.owned.chars.filter(id => id !== ctx.mainId && data.chars[id].n !== mainPerson)
       .map(id => char(id, Math.min(levelOf(data, id, assumed), data.chars[id].max))).sort((a, b) => b.score - a.score);
-    // Friend cards: the best card of each character (a weaker card of the same character never does better),
-    // leaving out characters you can't borrow.
+    const ownedLow = byLow(owned);
+    // Friend cards: the best card of each character, and of each character once the squad is past the cap on extra
+    // turns (a weaker card of the same character never does better), leaving out characters you can't borrow.
     const noBorrow = new Set((opts.noBorrow || []).map(String));
-    const friends = (opts.noFriend ? [] : Object.keys(data.chars).filter(id => data.chars[id].n !== mainPerson && !noBorrow.has(data.chars[id].n)))
-      .map(id => char(id, Math.min(friendLevel, data.chars[id].max))).sort((a, b) => b.score - a.score)
-      .filter((f, i, arr) => arr.findIndex(x => x.person === f.person) === i);
+    const friendCards = (opts.noFriend ? [] : Object.keys(data.chars).filter(id => data.chars[id].n !== mainPerson && !noBorrow.has(data.chars[id].n)))
+      .map(id => char(id, Math.min(friendLevel, data.chars[id].max))).sort((a, b) => b.score - a.score);
+    const friends = firstPer(friendCards), friendsLow = firstPer(byLow(friendCards));
     const supsAll = data.owned.sups.map(id => sup(id, Math.min(levelOf(data, id, assumed), data.sups[id].max)));
     const normal = supsAll.filter(s => !data.sups[s.id].x).sort((a, b) => b.score - a.score);
     const extras = supsAll.filter(s => data.sups[s.id].x).sort((a, b) => b.score - a.score);
-    // The Ex card is picked with each squad: the best one on its own, or one whose Special Event adds more here.
-    const exCands = extras.filter((x, i) => i === 0 || evWorth(x, true) > 0);
+    // The Ex card is picked with each squad, from those that could beat the best one past the cap on extra turns
+    // (their own points plus every Special Event they could add).
+    const exFloor = extras.reduce((a, x) => Math.max(a, x.low), -Infinity);
+    const exCands = extras.filter(x => x.score + evWorth(x, true) >= exFloor - 1e-12);
     const advs = ((data.owned && data.owned.adv) || []).filter(id => data.adv && data.adv[id])
-      .map(id => { const a = data.adv[id]; const L = Math.min(levelOf(data, id, assumed), a.max); const sc = score(a, L, ctx, false); return { id, person: a.n, level: L, score: sc.total, parts: sc.parts, guessed: !data.levels[id] }; })
+      .map(id => { const a = data.adv[id]; const L = Math.min(levelOf(data, id, assumed), a.max); const sc = score(a, L, ctx, false); return turns({ id, person: a.n, level: L, score: sc.total, parts: sc.parts, guessed: !data.levels[id] }, sc.parts); })
       .sort((a, b) => b.score - a.score);
-    const pickAdvisor = persons => advs.find(a => !persons.has(a.person)) || null;
+    // Advisors that could be the best for a squad: none of the squad's people, and able to beat the best of them once
+    // past the cap on extra turns.
+    const advCands = persons => {
+      const ok = advs.filter(a => !persons.has(a.person));
+      const floor = ok.reduce((a, x) => Math.max(a, x.low), -Infinity);
+      return ok.filter(a => a.score >= floor - 1e-12);
+    };
 
-    const pickPlayers = (exclude, force) => {
+    // Your support players, best first: by points, or by points past the cap on extra turns.
+    const pickPlayers = (exclude, force, list) => {
       const used = new Set(exclude); const out = [];
       for (const f of force || []) if (out.length < SLOTS.players && !used.has(f.person)) { out.push(f); used.add(f.person); }
-      for (const p of owned) { if (out.length >= SLOTS.players) break; if (!used.has(p.person)) { out.push(p); used.add(p.person); } }
+      for (const p of list || owned) { if (out.length >= SLOTS.players) break; if (!used.has(p.person)) { out.push(p); used.add(p.person); } }
       return out;
     };
     // Special Events from the support cards and the Ex card that happen in this scenario, when the players they need
     // are among your support players (or the character you train; the borrowed friend isn't counted, to be safe).
     // Events with the same name are one event, so each name counts once.
     const meets = (x, persons) => !x.req.length || x.req.every(g => g.some(n => persons.has(n)));
+    // Support players best-first, each counting the Special Events (from `evs`) they'd switch on that aren't on yet.
+    const whoSet = new Map();
+    const whoOf = id => { if (!whoSet.has(id)) whoSet.set(id, new Set(who(id))); return whoSet.get(id); };
+    // Which of an event's player groups a card's names cover, as bits.
+    const coverMemo = new Map();
+    const coverOf = (x, id) => {
+      let m = coverMemo.get(x);
+      if (!m) coverMemo.set(x, (m = new Map()));
+      if (!m.has(id)) { const w = whoOf(id); let k = 0; x.req.forEach((g, i) => { if (g.some(n => w.has(n))) k |= 1 << i; }); m.set(id, k); }
+      return m.get(id);
+    };
+    const pickWithEvents = (exclude, list, key, evs) => {
+      const used = new Set(exclude), out = [], got = new Map();
+      const full = evs.map(x => (1 << x.req.length) - 1), cov = evs.map(x => coverOf(x, ctx.mainId));
+      const turnOn = () => evs.forEach((x, i) => { if (cov[i] === full[i] && x.p > (got.get(x.key) || 0)) got.set(x.key, x.p); });
+      turnOn();
+      while (out.length < SLOTS.players) {
+        const open = [];
+        evs.forEach((x, i) => { if (x.p > (got.get(x.key) || 0)) open.push(i); });
+        let pick = null, pv = -Infinity;
+        for (const p of list) {
+          if (used.has(p.person)) continue;
+          let v = p[key];
+          if (open.length) {
+            const add = new Map();
+            for (const i of open) if ((cov[i] | coverOf(evs[i], p.id)) === full[i]) { const x = evs[i], a = x.p - (got.get(x.key) || 0); if (a > (add.get(x.key) || 0)) add.set(x.key, a); }
+            for (const a of add.values()) v += a;
+          }
+          if (v > pv) { pv = v; pick = p; }
+        }
+        if (!pick) break;
+        out.push(pick); used.add(pick.person);
+        evs.forEach((x, i) => { cov[i] |= coverOf(x, pick.id); });
+        turnOn();
+      }
+      return out;
+    };
     const synergy = (cards, persons) => {
       const out = new Map();
       for (const c of cards) for (const x of evOf(c)) if (meets(x, persons) && (!out.has(x.key) || x.p > out.get(x.key).p)) out.set(x.key, x);
@@ -839,11 +926,12 @@ const ENGINE = (() => {
 
     let best = null;
     const byFriend = new Map(); // the best squad with each friend character, for backups
-    // Your best 8 support cards, plus up to 4 more whose Special Events could add something in this scenario that
-    // none of the 8 already gives (a better card with the same event, needing no players, always does at least as well).
-    const top8 = normal.slice(0, 8);
+    // Your best 8 support cards (by points, and by points past the cap on extra turns), plus up to 4 more whose Special
+    // Events could add something in this scenario that none of the 8 already gives (a better card with the same event,
+    // needing no players, always does at least as well).
+    const top8 = [...new Set([...normal.slice(0, 8), ...byLow(normal).slice(0, 8)])];
     const fresh = x => !top8.some(t => evOf(t).some(y => y.key === x.key && y.p >= x.p && !y.req.length));
-    const evented = normal.slice(8).map(s => ({ s, v: s.score + evOf(s).filter(fresh).reduce((a, x) => a + x.p, 0) })).filter(x => x.v > x.s.score)
+    const evented = normal.filter(s => !top8.includes(s)).map(s => ({ s, v: s.score + evOf(s).filter(fresh).reduce((a, x) => a + x.p, 0) })).filter(x => x.v > x.s.score)
       .sort((a, b) => b.v - a.v).slice(0, 4).map(x => x.s);
     // Most a set of support cards could add (every event switched on), tried best first; a set that can't beat the
     // best squad found so far with a friend, even with your best players, advisor and Ex card, is skipped.
@@ -860,18 +948,40 @@ const ENGINE = (() => {
       for (const p of m.values()) v += p;
       return v + [...per.values()].sort((a, b) => b - a).slice(0, SLOTS.players + 1).reduce((a, b) => a + b, 0);
     };
-    const supSets = combos([...normal.slice(0, 8), ...evented], SLOTS.supports).map(sups => ({ sups, top: supsTop(sups) })).sort((a, b) => b.top - a.top);
-    const friendOpts = friends.length ? friends.slice(0, 12) : [null];
-    const restTop = new Map(friendOpts.map(f => {
-      let v = (f ? f.score : 0) + (advs.length ? advs[0].score : 0) + exCands.reduce((a, x) => Math.max(a, x.score + evWorth(x, true)), 0), n = 0;
+    // A squad's total is its points minus the extra turns past the cap, so it's at most its points, and at most its
+    // points with every extra turn taken off plus the 10 the cap allows: the bound uses the lower of the two.
+    const capBack = turnPoints(ctx) * room;
+    const friendOpts = friends.length ? [...new Set([...friends.slice(0, 12), ...friendsLow.slice(0, 12)])] : [null];
+    // The most the friend, players, advisor and Ex card could add: by points, or by points past the cap.
+    const restOf = (f, key, list) => {
+      let v = (f ? f[key] : 0) + advs.reduce((a, x) => Math.max(a, x[key]), 0) + exCands.reduce((a, x) => Math.max(a, x[key] + evWorth(x, true)), 0), n = 0;
       const used = new Set([mainPerson, ...(f ? [f.person] : [])]);
-      for (const p of owned) { if (n >= SLOTS.players) break; if (!used.has(p.person)) { v += p.score; used.add(p.person); n++; } }
-      return [f, v];
-    }));
-    for (const { sups, top } of supSets) {
-      const live = friendOpts.filter(f => { const b = f ? byFriend.get(f.person) : best; return !b || top + restTop.get(f) > b.total + 1e-9; });
+      for (const p of list) { if (n >= SLOTS.players) break; if (!used.has(p.person)) { v += p[key]; used.add(p.person); n++; } }
+      return v;
+    };
+    const restTop = new Map(friendOpts.map(f => [f, [restOf(f, "score", owned), restOf(f, "low", ownedLow)]]));
+    const restMax = [0, 1].map(i => Math.max(...[...restTop.values()].map(r => r[i])));
+    // The most extra turns the players, advisor and Ex card could add.
+    const extMax = owned.map(p => p.ext).sort((a, b) => b - a).slice(0, SLOTS.players).reduce((a, b) => a + b, 0)
+      + advs.reduce((a, x) => Math.max(a, x.ext), 0) + extras.reduce((a, x) => Math.max(a, x.ext), 0);
+    const supSets = combos([...top8, ...evented], nSup).map(sups => {
+      const top = supsTop(sups), low = top - sups.reduce((a, s) => a + s.extP, 0) + capBack;
+      return { sups, top, low, key: Math.min(top + restMax[0], low + restMax[1]) };
+    }).sort((a, b) => b.key - a.key);
+    for (const { sups, top, low } of supSets) {
+      const live = friendOpts.filter(f => { const b = f ? byFriend.get(f.person) : best; const r = restTop.get(f); return !b || Math.min(top + r[0], low + r[1]) > b.total + 1e-9; });
       if (!live.length) continue;
       // Players a Special Event needs: your best support player for each group it names (unless you train one of them).
+      const evs = [...sups, ...exCands].flatMap(evOf).filter(x => x.req.length);
+      const byPlayers = new Map(), supScore = sups.reduce((a, s) => a + s.score, 0), supExt = sups.reduce((a, s) => a + s.ext, 0);
+      // The event-aware fill for these support cards, worked out once: a friend changes it only if it picked them.
+      const evPick = new Map();
+      const withEvents = (f, list) => {
+        const key = list === ownedLow ? "low" : "score";
+        if (!evPick.has(key)) evPick.set(key, pickWithEvents([mainPerson], list, key, evs));
+        const r = evPick.get(key);
+        return f && r.some(p => p.person === f.person) ? pickWithEvents([mainPerson, f.person], list, key, evs) : r;
+      };
       const wanted = [];
       for (const c of [...sups, ...exCands]) for (const x of evOf(c)) {
         if (!x.req.length) continue;
@@ -882,35 +992,57 @@ const ENGINE = (() => {
         const ex = [mainPerson, ...(f ? [f.person] : [])];
         const tries = new Map();
         const tryPlayers = players => { const k = players.map(p => p.id).join(","); if (!tries.has(k)) tries.set(k, players); };
-        tryPlayers(pickPlayers(ex, null));
-        for (const need of wanted) tryPlayers(pickPlayers(ex, need));
-        // An advisor can't be the same person as a player, so also try leaving the top advisors' people out.
-        for (const a of advs.slice(0, 2)) if (a.person !== mainPerson && !(f && f.person === a.person)) tryPlayers(pickPlayers([...ex, a.person], null));
+        const baseExt = supExt + (f ? f.ext : 0);
+        // Past the cap already, each player adds only their points past it; never reaching it, all their points.
+        for (const list of baseExt >= room ? [ownedLow] : baseExt + extMax <= room ? [owned] : [owned, ownedLow]) {
+          tryPlayers(pickPlayers(ex, null, list));
+          for (const need of wanted) tryPlayers(pickPlayers(ex, need, list));
+          if (evs.length) tryPlayers(withEvents(f, list));
+          // An advisor can't be the same person as a player, so also try leaving the top advisors' people out.
+          for (const a of advs.slice(0, 2)) if (a.person !== mainPerson && !(f && f.person === a.person)) tryPlayers(pickPlayers([...ex, a.person], null, list));
+        }
         for (const players of tries.values()) {
           const persons = new Set([mainPerson, ...players.map(p => p.person), ...(f ? [f.person] : [])]);
-          const own = new Set([...who(ctx.mainId), ...players.flatMap(p => who(p.id))]);
-          const advisor = pickAdvisor(persons);
-          const syn = synergy(sups, own);
-          let total = players.reduce((a, p) => a + p.score, 0) + (f ? f.score : 0) + sups.reduce((a, s) => a + s.score, 0) + (advisor ? advisor.score : 0);
-          for (const x of syn.values()) total += x.p;
-          // The Ex card: its own points plus what its Special Events add to the squad's.
-          let extra = null, exAdd = 0;
-          for (const x of exCands) {
-            let v = x.score;
-            for (const e of evOf(x)) if (meets(e, own)) { const b = syn.get(e.key); if (!b || e.p > b.p) v += e.p - (b ? b.p : 0); }
-            if (!extra || v > exAdd + 1e-12) { extra = x; exAdd = v; }
+          // The players' points and the Special Events they switch on don't depend on the friend, so work them out once.
+          const pk = players.map(p => p.id).join(",");
+          if (!byPlayers.has(pk)) {
+            const own = new Set(whoOf(ctx.mainId));
+            for (const p of players) for (const n of whoOf(p.id)) own.add(n);
+            const syn = synergy(sups, own);
+            let base = players.reduce((a, p) => a + p.score, 0) + supScore;
+            for (const x of syn.values()) base += x.p;
+            // The Ex card: its own points plus what its Special Events add to the squad's.
+            const exOpts = exCands.map(x => {
+              let v = x.score;
+              for (const e of evOf(x)) if (meets(e, own)) { const b = syn.get(e.key); if (!b || e.p > b.p) v += e.p - (b ? b.p : 0); }
+              return [x, v];
+            });
+            if (!exOpts.length) exOpts.push([null, 0]);
+            byPlayers.set(pk, { own, syn, base, exOpts, ext: supExt + players.reduce((a, p) => a + p.ext, 0) });
           }
-          total += exAdd;
+          const { own, syn, base, exOpts } = byPlayers.get(pk);
+          let total = base + (f ? f.score : 0);
+          const ext = byPlayers.get(pk).ext + (f ? f.ext : 0);
+          // The Ex card and the advisor are picked together, since extra turns past the cap count for nothing.
+          const advOpts = advCands(persons);
+          if (!advOpts.length) advOpts.push(null);
+          let extra = null, advisor = null, add = -Infinity;
+          for (const a of advOpts) for (const [x, v] of exOpts) {
+            const t = v + (a ? a.score : 0) - turnCut(ctx, ext + (a ? a.ext : 0) + (x ? x.ext : 0), room);
+            if (t > add + 1e-12) { add = t; extra = x; advisor = a; }
+          }
+          total += add;
           const better = !best || total > best.total + 1e-9;
           const friendBest = f && (!byFriend.has(f.person) || total > byFriend.get(f.person).total + 1e-9);
           if (!better && !friendBest) continue;
           const sq = { total, players, friend: f, sups, extra, advisor, synergy: synList(extra ? synergy([...sups, extra], own) : syn) };
+          sq.ext = ext + (advisor ? advisor.ext : 0) + (extra ? extra.ext : 0);
           if (better) best = sq;
           if (friendBest) byFriend.set(f.person, sq);
         }
       }
     }
-    if (!best) best = { total: 0, players: [], friend: null, sups: [], extra: null, advisor: null, synergy: [] };
+    if (!best) best = { total: 0, players: [], friend: null, sups: [], extra: null, advisor: null, synergy: [], ext: 0 };
     // Backups for when nobody has the friend card to lend: the next best friends, each a different character,
     // with the squad re-picked around them and what changes.
     const diff = (a, b) => ({ add: a.filter(x => !b.some(y => y.id === x.id)), drop: b.filter(y => !a.some(x => x.id === y.id)) });
@@ -920,35 +1052,36 @@ const ENGINE = (() => {
         players: diff(q.players, best.players), sups: diff(q.sups, best.sups),
         advisor: (q.advisor && q.advisor.id) !== (best.advisor && best.advisor.id) ? q.advisor : undefined } }));
 
-    // Cards you don't own that would raise the total most (at the level a new copy starts).
+    // Cards you don't own that would raise the total most (at the level a new copy starts), each in place of the card
+    // it would replace best (extra turns past the cap count for nothing).
     const ownedSet = new Set([...data.owned.sups, ...data.owned.chars]);
-    const weakestSup = best.sups.length < SLOTS.supports ? 0 : Math.min(...best.sups.map(s => s.score));
-    const weakestExtra = best.extra ? best.extra.score : 0;
+    const cutNow = turnCut(ctx, best.ext, room);
+    const swapGain = (n, outs) => Math.max(...outs.map(o => n.score - (o ? o.score : 0) - (turnCut(ctx, best.ext - (o ? o.ext : 0) + n.ext, room) - cutNow)));
     const supUps = Object.keys(data.sups).filter(id => !ownedSet.has(id)).map(id => sup(id, Math.min(assumed, data.sups[id].max)))
-      .map(s => ({ ...s, gain: s.score + evWorth(s, false) - (data.sups[s.id].x ? weakestExtra : weakestSup) })).filter(s => s.gain > 0).sort((a, b) => b.gain - a.gain).slice(0, 3);
+      .map(s => ({ ...s, gain: evWorth(s, false) + swapGain(s, data.sups[s.id].x ? [best.extra] : best.sups.length < nSup ? [null] : best.sups) })).filter(s => s.gain > 0).sort((a, b) => b.gain - a.gain).slice(0, 3);
     const usedPersons = new Set([mainPerson, ...(best.friend ? [best.friend.person] : [])]);
-    const weakestPlayer = best.players.length < SLOTS.players ? null : best.players.reduce((a, p) => (p.score < a.score ? p : a));
     const charUps = Object.keys(data.chars).filter(id => !ownedSet.has(id) && !usedPersons.has(data.chars[id].n)).map(id => char(id, Math.min(assumed, data.chars[id].max)))
       .map(c => {
         const same = best.players.find(p => p.person === c.person);
-        const base = same ? same.score : weakestPlayer ? weakestPlayer.score : 0;
-        return { ...c, gain: c.score - base };
+        return { ...c, gain: swapGain(c, same ? [same] : best.players.length < SLOTS.players ? [null] : best.players) };
       }).filter(c => c.gain > 0).sort((a, b) => b.gain - a.gain).slice(0, 3);
 
-    const advUps = data.adv ? Object.keys(data.adv).filter(id => !((data.owned && data.owned.adv) || []).includes(id)).map(id => { const a = data.adv[id]; const sc = score(a, Math.min(assumed, a.max), ctx, false); return { id, score: sc.total, gain: sc.total - (best.advisor ? best.advisor.score : 0) }; }).filter(a => a.gain > 0).sort((a, b) => b.gain - a.gain).slice(0, 2) : [];
+    const advUps = data.adv ? Object.keys(data.adv).filter(id => !((data.owned && data.owned.adv) || []).includes(id)).map(id => { const a = data.adv[id]; const sc = score(a, Math.min(assumed, a.max), ctx, false); const o = turns({ id, score: sc.total }, sc.parts); return { id, score: sc.total, gain: swapGain(o, [best.advisor]) }; }).filter(a => a.gain > 0).sort((a, b) => b.gain - a.gain).slice(0, 2) : [];
     // Which training cards to click when they show up, best first: each one's stats you chase times its size
     // (with guaranteed extra turns), against a normal turn on your training.
-    const turn = ctx.drill >= 0 ? drillValue(ctx.rel, ctx.drill) : Math.max(...DRILLS.map((_, i) => drillValue(ctx.rel, i)));
+    const turn = ctx.turn;
+    // Past the cap, only part of the squad's extra turns count, so each one counts that share.
+    const keep = best.ext > room ? room / best.ext : 1;
     const members = [...best.players.map(m => ["chars", m]), ...(best.friend ? [["chars", best.friend]] : []), ...best.sups.map(m => ["sups", m]),
       ...(best.extra ? [["sups", best.extra]] : []), ...(best.advisor ? [["adv", best.advisor]] : [])];
-    const tcPlan = members.flatMap(([book, m]) => activeTC(data[book][m.id].tc, m.level).map(t => {
-      const v = (t.m + TURN_K * t.tn) * t.st.reduce((a, s) => a + ctx.rel[s], 0);
+    const tcPlan = members.flatMap(([book, m]) => activeTC(data[book][m.id].tc, m.level).filter(t => tcOdds(t, ctx.unions) > 0).map(t => {
+      const v = t.m * t.st.reduce((a, s) => a + ctx.rel[s], 0) + TURN_K * t.tn * keep * turn;
       const tr = t.tr === undefined ? -1 : t.tr; // -1: saved before trainings were read
       return { book, id: m.id, st: t.st, m: t.m, tn: t.tn, fl: ctx.flow ? t.fl : 0, cu: t.cu, once: t.once, tr, yours: ctx.drill >= 0 && tr === ctx.drill, v, x: v / (turn || 1), click: v > turn + 1e-9 };
     })).sort((a, b) => b.v - a.v || b.fl - a.fl);
     // The Ex card's Special Events that happen only in another scenario, to say why they aren't counted.
     const extraElsewhere = best.extra ? (data.sups[best.extra.id].ev || []).filter(e => e.md.length && !e.md.includes(ctx.mode)).map(e => ({ nm: e.nm, md: e.md })) : [];
-    return { ...best, friendBackups, tcPlan, extraElsewhere, drill: ctx.drill, drillAuto: ctx.drillAuto, hasAdvisors: !!data.adv, ctx: { level: ctx.level, g: ctx.g, share: ctx.share, rel: ctx.rel, mode: ctx.mode, flow: ctx.flow }, upgrades: { sups: supUps, chars: charUps, advs: advUps } };
+    return { ...best, friendBackups, tcPlan, extraElsewhere, turnRoom: room, supSlots: nSup, drill: ctx.drill, drillAuto: ctx.drillAuto, hasAdvisors: !!data.adv, ctx: { level: ctx.level, g: ctx.g, share: ctx.share, rel: ctx.rel, mode: ctx.mode, flow: ctx.flow }, upgrades: { sups: supUps, chars: charUps, advs: advUps } };
   }
 
 
@@ -957,13 +1090,15 @@ const ENGINE = (() => {
   const POS_ROLE = { CF: "FW", LWG: "FW", RWG: "FW", OMF: "MF", DMF: "MF", LMF: "MF", RMF: "MF", CB: "DF", LSB: "DF", RSB: "DF" };
   const APT = { S: 1.2, A: 1.1, B: 1, C: 0.8, "-": 0.5 };
   const ROLES = ["FW", "MF", "DF"];
-  // How much each stat counts in each role: an estimate built on bluelockdb's match mechanics, adjustable on the page.
-  // Kick Power drives shots; Speed + Technical decide shot blocks; Physical wins loose balls and, with Speed and
-  // Technical, dribble duels. Intelligence only changes skill trigger rates, so it counts there instead.
-  const ROLE_W = { FW: [0, 0.25, 0.25, 0.25, 0, 1], MF: [0, 0.5, 0.25, 0.5, 0, 0.25], DF: [0, 0.5, 0.5, 0.5, 0, 0] };
-  // 5v5 has no fixed slots: every split of FW, MF and DF with at least one FW and one DF, written DF-MF-FW.
+  // How much each stat counts in each role: an estimate built on bluelockdb's match mechanics and the game's Help,
+  // adjustable on the page. Kick Power drives shots; Speed + Technical decide shot blocks; Physical wins loose balls
+  // and, with Speed and Technical, dribble duels. Intelligence raises Interceptions and Blocking (and skill trigger
+  // rates, counted with skills), so it counts a little, more in defence; Stamina runs down with every action and lowers
+  // performance, so it counts a little everywhere.
+  const ROLE_W = { FW: [0.1, 0.25, 0.25, 0.25, 0.1, 1], MF: [0.1, 0.5, 0.25, 0.5, 0.25, 0.25], DF: [0.1, 0.5, 0.5, 0.5, 0.25, 0] };
+  // 5v5 has no fixed slots: every split of FW, MF and DF with at least one of each (the game's Help), written DF-MF-FW.
   const SHAPES5 = [];
-  for (let fw = 1; fw <= 3; fw++) for (let df = 1; df <= 3; df++) { const mf = 5 - fw - df; if (mf >= 0) SHAPES5.push({ name: `${df}-${mf}-${fw}`, n: [fw, mf, df] }); }
+  for (let fw = 1; fw <= 3; fw++) for (let df = 1; df <= 3; df++) { const mf = 5 - fw - df; if (mf >= 1) SHAPES5.push({ name: `${df}-${mf}-${fw}`, n: [fw, mf, df] }); }
   const FORMATIONS = [{"name": "4-3-3", "slots": ["CF", "LWG", "RWG", "OMF", "OMF", "DMF", "CB", "CB", "LSB", "RSB"]}, {"name": "4-2-4", "slots": ["CF", "CF", "LWG", "RWG", "OMF", "OMF", "CB", "CB", "LSB", "RSB"]}, {"name": "4-4-2", "slots": ["CF", "CF", "DMF", "DMF", "LMF", "RMF", "CB", "CB", "LSB", "RSB"]}, {"name": "3-1-4-2", "slots": ["CF", "CF", "OMF", "OMF", "DMF", "LMF", "RMF", "CB", "CB", "CB"]}, {"name": "3-4-3", "slots": ["CF", "LWG", "RWG", "DMF", "DMF", "LMF", "RMF", "CB", "CB", "CB"]}];
   // How much one skill counts against a player at full strength in a slot (estimates; adjustable on the page).
   // Kept low: stats work in every play, while skills trigger by chance a few times a match.
@@ -1065,10 +1200,8 @@ const ENGINE = (() => {
       if (!x) { x = raw(id); info.set(id, x); }
       if (!x.fit) {
         const c = data.chars[id];
+        // (5v5 uses this as it is: the game's Help says Position Aptitude isn't applied in 5v5.)
         x.fit = x.raw.map((v, i) => (rmax[i] ? v / rmax[i] : 0));
-        // 5v5: the best rating among that role's positions.
-        x.rank5 = ROLES.map(r => { let rank = "-"; for (const [p, k] of Object.entries(c.ap || {})) if (POS_ROLE[p] === r && (APT[k] || 0) > APT[rank]) rank = k; return rank; });
-        x.role5 = x.fit.map((f, i) => f * APT[x.rank5[i]]);
         x.sk = (c.sk || []).reduce((a, s) => a + s[1], 0);
         x.car = carMax ? CARRY_W.reduce((a, w, k) => a + w * x.S[k], 0) / carMax : 0;
       }
@@ -1094,13 +1227,14 @@ const ENGINE = (() => {
   function rowsWith(P, ids, slots, five, sk) {
     return slots.map((pos, i) => {
       const id = ids[i];
-      if (!id || !P.data.chars[id]) return { pos, role: five ? pos : POS_ROLE[pos], id: null, rank: "-", fit: 0, score: 0 };
+      if (!id || !P.data.chars[id]) return { pos, role: five ? pos : POS_ROLE[pos], id: null, rank: five ? "" : "-", fit: 0, score: 0 };
       const x = P.get(id);
       const role = five ? pos : POS_ROLE[pos];
       const ri = ROLES.indexOf(role);
-      const rank = five ? x.rank5[ri] : (P.data.chars[id].ap || {})[pos] || "-";
+      // 10v10 multiplies by the position rating; 5v5 has none ("").
+      const rank = five ? "" : (P.data.chars[id].ap || {})[pos] || "-";
       const m = sk.mult.get(id) || 0.8;
-      return { pos, role, id, rank, fit: x.fit[ri], score: x.fit[ri] * APT[rank], level: x.level, guessed: x.guessed, stats: x.S, mult: m, skill: P.kSkill * x.sk * m };
+      return { pos, role, id, rank, fit: x.fit[ri], score: x.fit[ri] * (five ? 1 : APT[rank]), level: x.level, guessed: x.guessed, stats: x.S, mult: m, skill: P.kSkill * x.sk * m };
     });
   }
   // The captain: the card you picked if it's in the team, else the best ball carrier not playing DF.
@@ -1131,7 +1265,7 @@ const ENGINE = (() => {
     let best = -1, arr = null;
     for (const a of allowed || assignFor(shapes)) {
       let s = 0, c = 0;
-      for (let i = 0; i < 5; i++) { s += xs[i].role5[a[i]]; if (pinAt < 0 && a[i] !== 2 && xs[i].car > c) c = xs[i].car; }
+      for (let i = 0; i < 5; i++) { s += xs[i].fit[a[i]]; if (pinAt < 0 && a[i] !== 2 && xs[i].car > c) c = xs[i].car; }
       s += P.kCap * (pinAt >= 0 ? xs[pinAt].car : c);
       if (s > best) { best = s; arr = a; }
     }
@@ -1167,9 +1301,11 @@ const ENGINE = (() => {
     let best = null;
 
     if (mode === 5) {
-      const shapes = opts.formation && opts.formation !== "best" ? SHAPES5.filter(s => s.name === opts.formation) : SHAPES5;
+      // A shape that's no longer allowed (saved before every 5v5 team needed an MF) means "best".
+      const picked = SHAPES5.filter(s => s.name === opts.formation);
+      const shapes = picked.length ? picked : SHAPES5;
       const allowed = assignFor(shapes);
-      const strength = id => { const x = P.get(id); return Math.max(...x.role5) + P.kSkill * x.sk; };
+      const strength = id => { const x = P.get(id); return Math.max(...x.fit) + P.kSkill * x.sk; };
       // The best 5 different characters from `avail` that include `must`.
       const search = (avail, must) => {
         let cand = avail.filter(id => !must.includes(id));
@@ -1178,7 +1314,7 @@ const ENGINE = (() => {
         // Fast arrays for the inner loop: role values, Intelligence, own-skill value and link membership per card.
         const all = [...must, ...cand];
         const ix = new Map(all.map((id, i) => [id, i]));
-        const R = all.map(id => P.get(id).role5), IQ = all.map(id => P.get(id).S[4]), SK = all.map(id => P.kSkill * P.get(id).sk), CAR = all.map(id => P.kCap * P.get(id).car);
+        const R = all.map(id => P.get(id).fit), IQ = all.map(id => P.get(id).S[4]), SK = all.map(id => P.kSkill * P.get(id).sk), CAR = all.map(id => P.kCap * P.get(id).car);
         const pinIx = ix.has(P.capPin) ? ix.get(P.capPin) : -1;
         const LK = rel.map(([, m]) => ({ rc: m.rc, req: m.req.filter(r => ix.has(r)).map(r => ix.get(r)), tgt: ix.has(m.tgt) ? ix.get(m.tgt) : -1, v: P.kLink * m.ev })).filter(l => l.req.length >= l.rc);
         const PER = all.map(person);
@@ -1432,7 +1568,7 @@ const ENGINE = (() => {
     }
   }
 
-  return { VERSION: 4, STATS, SLOTS, KINDS, DEFAULT_K, GOLD_REG, UNION_K, ONCE_K, TURN_K, EVENT_K, REV, DRILLS, trainingCards, activeTC, FLOW_MODES, APT, ROLES, ROLE_W, SHAPES5, FORMATIONS, POS_ROLE, LINK_K, SKILL_K, CAP_K, CARRY_W, roleWeights, roleLabel, cardLevel, statsAt, goalWeights, roleInTeam, classify, abilities, eventsOf, compact, compactAdvisors, merge, ownedExport, edit, abilitiesAt, growth, context, score, build, describe, big, team };
+  return { VERSION: 4, STATS, SLOTS, KINDS, DEFAULT_K, GOLD_REG, UNION_K, ONCE_K, TURN_K, TURN_CAP, EVENT_K, unionsIn, REV, DRILLS, trainingCards, activeTC, FLOW_MODES, APT, ROLES, ROLE_W, SHAPES5, FORMATIONS, POS_ROLE, LINK_K, SKILL_K, CAP_K, CARRY_W, roleWeights, roleLabel, cardLevel, statsAt, goalWeights, roleInTeam, classify, abilities, eventsOf, compact, compactAdvisors, merge, ownedExport, edit, abilitiesAt, growth, context, score, build, describe, big, team };
 })();
 </script>
 
@@ -1452,7 +1588,7 @@ const ENGINE = (() => {
   let data = load(KEY_DATA);
   if (!data || ![1, 2, 3].includes(data.v) || !(data.chars || data.adv)) data = null;
   const ready = () => !!(data && data.chars);
-  const prefs = Object.assign({ mainId: "", scenario: SCENARIOS[0], friendLevel: 100, w: [1, 1, 1, 1, 1, 1], k: {}, tab: "train", mode: 5, formation: "best", form5: "best", kLink: E.LINK_K, kSkill: E.SKILL_K, roleW: {}, rwPick: "FW", lock: { 5: [], 10: [] }, out: { 5: [], 10: [] }, teams5: 1, sameChar: false, kCap: E.CAP_K, captain: { 5: "", 10: "" }, noBorrow: [], drill: "auto", mineKind: "chars", onlyMine: false }, load(KEY_PREFS) || {});
+  const prefs = Object.assign({ mainId: "", scenario: SCENARIOS[0], friendLevel: 100, w: [1, 1, 1, 1, 1, 1], k: {}, tab: "train", mode: 5, formation: "best", form5: "best", kLink: E.LINK_K, kSkill: E.SKILL_K, roleW: {}, rwPick: "FW", lock: { 5: [], 10: [] }, out: { 5: [], 10: [] }, teams5: 1, sameChar: false, kCap: E.CAP_K, captain: { 5: "", 10: "" }, noBorrow: [], drill: "auto", mineKind: "chars", onlyMine: false, supSlots: 4 }, load(KEY_PREFS) || {});
   // The skill weights' defaults were lowered (0.1/0.2, then 0.05/0.1): move values still at an old default, keep your own.
   if ((prefs.kv || 0) < 3) { if ([0.1, 0.05].includes(prefs.kSkill)) prefs.kSkill = E.SKILL_K; if ([0.2, 0.1].includes(prefs.kLink)) prefs.kLink = E.LINK_K; prefs.kv = 3; }
   for (const k of ["lock", "out"]) for (const m of [5, 10]) if (!Array.isArray(prefs[k][m])) prefs[k][m] = [];
@@ -1465,7 +1601,19 @@ const ENGINE = (() => {
   const cname = id => { const c = data.chars[id]; return c ? `${c.n} ${c.t}` : id; };
   const sname = id => (data.sups[id] ? data.sups[id].n : id);
 
+  // Saved data from before the page read everything it now reads needs the file once more: what to load, and why.
+  function reloadNote() {
+    if (!ready()) return "";
+    const noTC = !Object.values(data.chars).some(c => c.tc) || !Object.values(data.chars).some(c => c.ab.some(a => a.length > 3)) || Object.values(data.chars).some(c => (c.tc || []).some(t => t.tr === undefined)) || (data.rev || 0) < E.REV;
+    // Advisors saved before their support events were read.
+    const oldAdv = !!data.adv && Object.values(data.adv).some(a => !a.ch);
+    if (!noTC && !oldAdv) return "";
+    return `<b>Load your bluelockdb ${noTC && oldAdv ? "cards and advisors files" : noTC ? "cards file" : "advisors file"} once more (Your cards, at the top).</b>Until then the training squad leaves out ${[noTC ? "each card's unique ability, training cards and Special Events (with the scenario each one happens in)" : "", oldAdv ? "advisor events" : ""].filter(Boolean).join(" and ")}, so it may not be your best. Your saved cards, levels and changes stay.`;
+  }
   function showStatus() {
+    const note = reloadNote();
+    $("reloadnote").innerHTML = note;
+    $("reloadnote").hidden = !note;
     $("ownedtools").hidden = !ready();
     if (!data) { $("status").textContent = "Load your bluelockdb file to start."; $("forget").hidden = true; return; }
     $("forget").hidden = false;
@@ -1492,6 +1640,7 @@ const ENGINE = (() => {
     $("drill").innerHTML = [`<option value="auto">Pick it for me</option>`, ...E.DRILLS.map(d => `<option value="${esc(d.name)}">${esc(drillLabel(d))}</option>`), `<option value="mix">I mix trainings</option>`].join("");
     $("drill").value = prefs.drill === "mix" || E.DRILLS.some(d => d.name === prefs.drill) ? prefs.drill : "auto";
     $("flv").value = prefs.friendLevel;
+    $("slots").value = String([1, 2, 3, 4].includes(prefs.supSlots) ? prefs.supSlots : 4);
     $("weights").innerHTML = E.STATS.map((s, i) => `<div><label for="w${i}">${s}</label><input id="w${i}" data-w="${i}" type="number" inputmode="decimal" min="0" max="5" step="0.5" value="${esc(prefs.w[i])}"></div>`).join("");
     drawKinds();
     drawGoal();
@@ -1613,16 +1762,14 @@ const ENGINE = (() => {
     let r;
     const goal = goalNow();
     $("posnote").textContent = goal.note;
-    try { r = E.build(data, { mainId: prefs.mainId, scenario: prefs.scenario, friendLevel: prefs.friendLevel, w: goal.w, k: prefs.k, noBorrow: prefs.noBorrow, drill: prefs.drill }); }
+    try { r = E.build(data, { mainId: prefs.mainId, scenario: prefs.scenario, friendLevel: prefs.friendLevel, w: goal.w, k: prefs.k, noBorrow: prefs.noBorrow, drill: prefs.drill, supSlots: prefs.supSlots }); }
     catch (e) { $("result").innerHTML = `<p>${esc(e.message)}</p>`; return; }
     drawChase(r.ctx.rel);
-    // Saved data from before training cards and each drill's abilities were read needs the file once more.
-    const noTC = !Object.values(data.chars).some(c => c.tc) || !Object.values(data.chars).some(c => c.ab.some(a => a.length > 3)) || Object.values(data.chars).some(c => (c.tc || []).some(t => t.tr === undefined)) || (data.rev || 0) < E.REV;
-    // Advisors saved before their support events were read.
-    const oldAdv = !!data.adv && Object.values(data.adv).some(a => !a.ch);
     const g = r.ctx.g.map((x, i) => `${E.STATS[i]} ${x.toFixed(2)}×`).join(", ");
-    let h = `<p><span class="total">${pts(r.total)}</span> <span class="muted">points</span></p>`;
-    if (noTC || oldAdv) h += `<p class="small"><b>Load your bluelockdb ${noTC && oldAdv ? "cards and advisors files" : noTC ? "cards file" : "advisors file"} once more</b> so ${[noTC ? "each card's unique ability, training cards and Special Events (with the scenario each one happens in)" : "", oldAdv ? "advisor events" : ""].filter(Boolean).join(" and ")} all count. Your saved cards, levels and changes stay.</p>`;
+    let h = "";
+    const old = reloadNote();
+    if (old) h += `<div class="alert small">${old}</div>`;
+    h += `<p><span class="total">${pts(r.total)}</span> <span class="muted">points</span></p>`;
     h += drillLine(r);
     h += `<p class="muted small">${esc(cname(prefs.mainId))} at Lv ${r.ctx.level} grows ${esc(g)}.</p>`;
     h += `<h3>Support players</h3>` + (r.players.length ? r.players.map(p => pick(cname(p.id), p)).join("") : `<p class="muted">None of your characters can fill this.</p>`);
@@ -1632,6 +1779,7 @@ const ENGINE = (() => {
     if (r.extraElsewhere.length) h += `<p class="muted small">Its Special Event ${r.extraElsewhere.map(e => `"${esc(e.nm)}"`).join(", ")} happens only in ${esc([...new Set(r.extraElsewhere.flatMap(e => e.md))].join(" and "))}, so it isn't counted here.</p>`;
     h += `<h3>Advisor</h3>` + (r.advisor ? pick(`${data.adv[r.advisor.id].n} ${data.adv[r.advisor.id].t}`, r.advisor) : r.hasAdvisors ? `<p class="muted small">None of your advisors can join (each is already in the squad as a player).</p>` : `<p class="muted small">Not scored yet: load your bluelockdb advisors file above.</p>`);
     h += tcPlanHtml(r);
+    if (r.ext > r.turnRoom + 1e-9) h += `<p class="muted small">This squad's training cards guarantee about ${Math.round(r.ext)} extra turns if you click each one, but the game allows 10 a run${r.turnRoom < E.TURN_CAP ? ` (${Math.round(E.TURN_CAP - r.turnRoom)} of them from your character's own cards)` : ""}, so extra turns past that don't count.</p>`;
     if (r.synergy.length) h += `<h3>Special Events this squad can trigger</h3><ul>${r.synergy.map(s => `<li>${eventLine(s, r)}</li>`).join("")}</ul>`;
     const ups = [...r.upgrades.sups.map(s => [sname(s.id), s.gain]), ...r.upgrades.chars.map(c => [cname(c.id), c.gain]), ...(r.upgrades.advs || []).map(a => [`${data.adv[a.id].n} ${data.adv[a.id].t} (advisor)`, a.gain])].sort((a, b) => b[1] - a[1]);
     h += `<h3>Worth getting</h3>` + (ups.length ? `<ul>${ups.map(([n, gain]) => `<li>${esc(n)} <span class="muted">+${pts(gain)} at Lv 50</span></li>`).join("")}</ul>` : `<p class="muted small">No card you're missing would beat this squad at Lv 50.</p>`);
@@ -1656,6 +1804,7 @@ const ENGINE = (() => {
     $("formation").innerHTML = ten
       ? [`<option value="best">Best formation</option>`, ...E.FORMATIONS.map(f => `<option value="${esc(f.name)}">${esc(f.name)}</option>`)].join("")
       : [`<option value="best">Best for my cards</option>`, ...E.SHAPES5.map(f => `<option value="${esc(f.name)}">${esc(shapeName(f.name))}</option>`)].join("");
+    if (!ten && prefs.form5 !== "best" && !E.SHAPES5.some(f => f.name === prefs.form5)) prefs.form5 = "best";
     $("formation").value = ten ? prefs.formation : prefs.form5;
     $("klink").value = prefs.kLink;
     $("kskill").value = prefs.kSkill;
@@ -1690,7 +1839,7 @@ const ENGINE = (() => {
         const c = data.chars[row.id];
         const w = r.roleW[row.role];
         const stats = E.STATS.map((_, i) => i).filter(i => w[i] > 0).sort((a, b) => w[b] - w[a]).map(i => `${STAT_SHORT[i]} ${stat(row.stats[i])}`).join(", ");
-        const meta = [`Lv ${row.level}${row.guessed ? " (assumed)" : ""}`, `rating ${row.rank === "-" ? "none" : row.rank}`, stats, c.stFix ? "stats estimated" : ""].filter(Boolean).join(" · ");
+        const meta = [`Lv ${row.level}${row.guessed ? " (assumed)" : ""}`, row.rank === "" ? "" : `rating ${row.rank === "-" ? "none" : row.rank}`, stats, c.stFix ? "stats estimated" : ""].filter(Boolean).join(" · ");
         const sk = (c.sk || []).length ? `Own skills +${pts(row.skill)} (Intelligence ×${row.mult.toFixed(2)}): ${(c.sk || []).map(x => x[0]).join(", ")}` : "";
         const bk = row.backup ? `Backup: ${cname(row.backup.id)} (−${pts(row.backup.loss)})` : "No backup in your cards.";
         const locked = prefs.lock[m].includes(row.id);
@@ -1889,6 +2038,7 @@ const ENGINE = (() => {
     else return;
     savePrefs(); drawResult();
   });
+  $("slots").addEventListener("change", e => { prefs.supSlots = Number(e.target.value) || 4; savePrefs(); drawResult(); });
   $("flv").addEventListener("input", e => { const n = Math.round(Number(e.target.value)); if (n >= 1 && n <= 150) { prefs.friendLevel = n; savePrefs(); drawResult(); } });
   $("weights").addEventListener("input", e => { const i = e.target.dataset.w; if (i === undefined) return; const n = Number(e.target.value); if (Number.isFinite(n) && n >= 0) { prefs.w[i] = n; savePrefs(); drawResult(); } });
   $("kinds").addEventListener("input", e => { const k = e.target.dataset.k; if (!k) return; const n = Number(e.target.value); if (Number.isFinite(n) && n >= 0) { prefs.k[k] = n; savePrefs(); drawResult(); } });

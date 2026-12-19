@@ -222,7 +222,8 @@ test("a card's level changes its value", () => {
 
 test("FLOW counts only in PLAN: FLOW, and a Special Event pulls in the player it needs", () => {
   const d = E.compact(fixture());
-  const flow = E.build(d, { mainId: "1", scenario: "PLAN: FLOW and Challenge W", friendLevel: 100, k: { FLOW: 5 } });
+  // (FLOW points in the W version have their own weight.)
+  const flow = E.build(d, { mainId: "1", scenario: "PLAN: FLOW and Challenge W", friendLevel: 100, k: { FLOWW: 5 } });
   assert.ok(flow.sups.some(s => s.id === "15"));
   assert.equal(flow.synergy.length, 1);
   assert.ok(flow.players.some(p => d.chars[p.id].n === "Partner E"));
@@ -235,7 +236,7 @@ test("FLOW counts only in PLAN: FLOW, and a Special Event pulls in the player it
   raw.owned["blpwcdb-owned-cards"] = raw.owned["blpwcdb-owned-cards"].filter(id => id !== 6);
   const noE = E.compact(raw);
   const others = [...new Set(Object.values(noE.chars).map(c => c.n))].filter(n => n !== "Partner E");
-  const f = E.build(noE, { mainId: "1", scenario: "PLAN: FLOW and Challenge W", friendLevel: 100, k: { FLOW: 5 }, noBorrow: others });
+  const f = E.build(noE, { mainId: "1", scenario: "PLAN: FLOW and Challenge W", friendLevel: 100, k: { FLOWW: 5 }, noBorrow: others });
   assert.equal(f.friend.person, "Partner E");
   assert.ok(f.sups.some(s => s.id === "15"));
   assert.equal(f.synergy.length, 0, "the friend alone doesn't switch the event on");
@@ -526,9 +527,10 @@ test("the best advisor joins, but never as the same person as a player", () => {
 
 test("goals turn into stat weights: total, a role's mix (main stat doubled), or your own", () => {
   assert.deepEqual([...E.goalWeights("total")], [1, 1, 1, 1, 1, 1]);
-  assert.deepEqual([...E.goalWeights("position", "FW")], [1, 1.25, 1.25, 1.25, 1, 2]);
-  assert.deepEqual([...E.goalWeights("position", "MF")], [1, 2, 1.5, 2, 1, 1.5]);
-  assert.deepEqual([...E.goalWeights("position", "DF")], [1, 2, 2, 2, 1, 1]);
+  // (Stamina and Intelligence count a little in every role.)
+  assert.deepEqual([...E.goalWeights("position", "FW")], [1.1, 1.25, 1.25, 1.25, 1.1, 2]);
+  assert.deepEqual([...E.goalWeights("position", "MF")], [1.2, 2, 1.5, 2, 1.5, 1.5]);
+  assert.deepEqual([...E.goalWeights("position", "DF")], [1.2, 2, 2, 2, 1.5, 1]);
   assert.deepEqual([...E.goalWeights("position", "FW", null, { FW: [0, 0, 0, 0, 2, 0] })], [1, 1, 1, 1, 2, 1]);
   assert.deepEqual([...E.goalWeights("custom", null, [0, 3, 1, 1, -2, 1])], [0, 3, 1, 1, 0, 1]);
 });
@@ -677,4 +679,114 @@ test("what you own exports and loads back, changes included", () => {
   assert.equal(back.levels["3"], 77);
   assert.ok(back.edited, "a later cards file keeps these");
   assert.throws(() => E.merge(null, out), /cards file first/);
+});
+
+test("a Scenario Boost counts only in the scenario it names: PLAN: FLOW and Challenge W has none", () => {
+  const raw = fixture();
+  raw.characters["2"].scenarioAbilities = [{ mode: "PLAN: FLOW and Challenge", abilities: [ab("Special Training Rate Up", 50000)] }];
+  const d = E.compact(raw);
+  const str = mode => E.score(d.chars["2"], 100, E.context(d, { mainId: "1", scenario: mode }), true).parts.filter(p => p.kind === "STR").length;
+  assert.equal(str("PLAN: FLOW and Challenge"), 1);
+  assert.equal(str("PLAN: FLOW and Challenge W"), 0);
+  assert.equal(str("SAVE BLUELOCK EX"), 0);
+});
+
+test("FLOW points in PLAN: FLOW and Challenge W have their own weight", () => {
+  const d = E.compact(fixture());
+  const flow = (mode, k) => E.score(d.sups["15"], 100, E.context(d, { mainId: "1", scenario: mode, k }), false).parts.filter(p => p.kind === "FF").reduce((a, p) => a + p.p, 0);
+  assert.ok(E.DEFAULT_K.FLOWW > E.DEFAULT_K.FLOW);
+  const w = flow("PLAN: FLOW and Challenge W", {});
+  assert.ok(w > 0);
+  assert.ok(Math.abs(w / flow("PLAN: FLOW and Challenge", {}) - E.DEFAULT_K.FLOWW / E.DEFAULT_K.FLOW) < 1e-9);
+  assert.equal(flow("PLAN: FLOW and Challenge W", { FLOW: 3 }), w, "the regular FLOW weight doesn't change W");
+  assert.equal(flow("PLAN: FLOW and Challenge W", { FLOWW: 0 }), 0);
+  assert.equal(flow("PLAN: FLOW and Challenge", { FLOWW: 0 }), flow("PLAN: FLOW and Challenge", {}));
+});
+
+test("Card Union cards count once per Card Union: none outside PLAN: FLOW, twice in W", () => {
+  const raw = fixture();
+  raw.characters["2"].linkedTrainingCards = [{ id: 1, name: "U", description: 'Increases Intelligence, Technical, and Stamina. Obtain "250%" of the Stats from regular Training Cards. This only occurs during a "Card Union," but it is guaranteed to trigger within a "Card Union."', grade: 4, unlockLevel: 0, groupId: 0, displayOrder: 0 }];
+  const d = E.compact(raw);
+  assert.equal(E.unionsIn("PLAN: FLOW and Challenge W"), 2);
+  assert.equal(E.unionsIn("PLAN: FLOW and Challenge"), 1);
+  assert.equal(E.unionsIn("SAVE BLUELOCK EX"), 0);
+  const tc = mode => E.score(d.chars["2"], 100, E.context(d, { mainId: "1", scenario: mode }), true).parts.filter(p => p.kind === "TC").reduce((a, p) => a + p.p, 0);
+  assert.equal(tc("SAVE BLUELOCK EX"), 0);
+  assert.ok(tc("PLAN: FLOW and Challenge") > 0);
+  assert.ok(Math.abs(tc("PLAN: FLOW and Challenge W") - 2 * tc("PLAN: FLOW and Challenge")) < 1e-9);
+  // It isn't on the list of cards to click where it never shows up.
+  const o = { mainId: "1", friendLevel: 100, noFriend: true };
+  assert.ok(!E.build(d, { ...o, scenario: "SAVE BLUELOCK EX" }).tcPlan.some(t => t.id === "2"));
+});
+
+test("extra turns stop counting past the game's cap of 10", () => {
+  const raw = fixture();
+  const ext = (n, st = "Stamina") => [{ id: 1, name: "X", description: `Increases ${st}, Speed, and Physical. Obtain "100%" of the Stats from regular Training Cards. Guaranteed to obtain a ${n}-turn Turn Extension.`, grade: 4, unlockLevel: 0, groupId: 0, displayOrder: 0 }];
+  for (const id of ["2", "3", "4", "5"]) raw.characters[id].linkedTrainingCards = ext(5);
+  raw.characters["6"].linkedTrainingCards = ext(7);
+  raw.supportCards["16"].trainingCards = ext(7);
+  const d = E.compact(raw);
+  const o = { mainId: "1", scenario: "SAVE BLUELOCK EX", friendLevel: 100, noFriend: true };
+  const r = E.build(d, o);
+  assert.equal(E.TURN_CAP, 10);
+  assert.equal(r.turnRoom, 10);
+  assert.ok(r.ext > 10);
+  const c = E.context(d, o);
+  const perTurn = c.k.TC * E.TURN_K * c.turn / d.norm.TC;
+  const cut = (e, room = 10) => perTurn * Math.max(0, e - room);
+  const sum = [...r.players, ...r.sups, r.extra, r.advisor].filter(Boolean).reduce((a, x) => a + x.score, 0);
+  assert.ok(Math.abs(r.total - (sum - cut(r.ext))) < 1e-9, "the total drops by the extra turns past 10");
+  // No other set of support players does better with the cap.
+  const others = r.players.reduce((a, p) => a + p.score, 0), otherExt = r.ext - r.players.reduce((a, p) => a + p.ext, 0);
+  const pool = d.owned.chars.filter(id => id !== "1").map(id => ({ id, s: E.score(d.chars[id], d.levels[id] || 50, c, true) }))
+    .map(x => ({ ...x, n: d.chars[x.id].n, e: x.s.parts.reduce((a, p) => a + (p.ext || 0), 0) }));
+  let bestAlt = -Infinity;
+  const rec = (i, pick) => {
+    if (pick.length === 4) { const v = pick.reduce((a, x) => a + x.s.total, 0) - cut(otherExt + pick.reduce((a, x) => a + x.e, 0)); if (v > bestAlt) bestAlt = v; return; }
+    for (let j = i; j < pool.length; j++) if (!pick.some(x => x.n === pool[j].n)) rec(j + 1, [...pick, pool[j]]);
+  };
+  rec(0, []);
+  assert.ok(others - cut(r.ext) >= bestAlt - 1e-9);
+  // An extra turn is worth part of a normal turn: one regular card on every stat the training raises (the game's Help).
+  const mi = E.context(d, { ...o, drill: "Mental Imagery Training" });
+  assert.deepEqual([...E.DRILLS[3].menu].sort(), [0, 3, 4]);
+  assert.ok(Math.abs(mi.turn - (mi.rel[4] + mi.rel[3] + mi.rel[0])) < 1e-12);
+  assert.ok(Math.abs(c.turn - Math.max(...E.DRILLS.map(x => x.menu.reduce((a, i) => a + c.rel[i], 0)))) < 1e-12, "mixing: the best training's turn");
+  // A Lv 100 character you train brings its own cards' extra turns, leaving less room.
+  raw.characters["1"].linkedTrainingCards = ext(3);
+  const d2 = E.compact(raw);
+  assert.equal(E.build(d2, o).turnRoom, 7);
+  assert.equal(E.build(d2, { ...o, mainLevel: 99 }).turnRoom, 10);
+  // Past the cap, a card's extra turns count less on the list of cards to click.
+  const t = r.tcPlan.find(x => x.tn === 7);
+  if (t) assert.ok(t.v < 1 * t.st.reduce((a, s) => a + c.rel[s], 0) + E.TURN_K * 7 * c.turn - 1e-9);
+});
+
+test("fewer support card slots pick fewer support cards", () => {
+  const d = E.compact(fixture());
+  const o = { mainId: "1", scenario: "SAVE BLUELOCK EX", friendLevel: 100 };
+  assert.equal(E.build(d, o).sups.length, 4);
+  const two = E.build(d, { ...o, supSlots: 2 });
+  assert.equal(two.sups.length, 2);
+  assert.equal(two.supSlots, 2);
+  assert.ok(two.total < E.build(d, o).total);
+  assert.equal(E.build(d, { ...o, supSlots: 9 }).sups.length, 4);
+});
+
+test("5v5 needs an MF and uses no position ratings; 10v10 does", () => {
+  assert.equal(E.SHAPES5.length, 6);
+  assert.ok(E.SHAPES5.every(s => s.n[0] >= 1 && s.n[1] >= 1 && s.n[2] >= 1));
+  const d = E.compact(teamFixture());
+  const r = E.team(d, { mode: 5, kLink: 0, kSkill: 0 });
+  assert.ok(r.rows.some(x => x.role === "MF"));
+  for (const x of r.rows) { assert.equal(x.rank, ""); assert.equal(x.score, x.fit); }
+  // A shape saved before every team needed an MF counts as "best".
+  const old = E.team(d, { mode: 5, kLink: 0, kSkill: 0, formation: "2-0-3" });
+  assert.ok(E.SHAPES5.some(s => s.name === old.formation));
+  // A card with no rating isn't held back in 5v5: the same team without any ratings scores the same.
+  const raw = teamFixture();
+  for (const c of Object.values(raw.characters)) c.positionAptitude = [];
+  assert.ok(Math.abs(E.team(E.compact(raw), { mode: 5, kLink: 0, kSkill: 0 }).total - r.total) < 1e-9);
+  const ten = E.team(d, { mode: 10, kLink: 0, kSkill: 0 });
+  assert.ok(ten.rows.some(x => x.id && x.rank !== "" && Math.abs(x.score - x.fit * E.APT[x.rank]) < 1e-12));
 });
