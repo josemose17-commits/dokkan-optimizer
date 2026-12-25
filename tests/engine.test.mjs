@@ -118,6 +118,7 @@ test("it keeps stats, position ratings, skill groups and link skills, and rescal
 
 // Skill tests give every card the same rating everywhere, so only the points decide: skills in full (kSkill 1), nothing else.
 const SK_ONLY = { kPos: 0, kSkill: 1, kLink: 0 };
+// (5v5 tiers: none of the made-up cards is on the list, so they're all equal unless a test sets them.)
 const even = f => { for (const c of Object.values(f.characters)) c.positionAptitude = Object.keys(E.POS_ROLE).map(position => ({ position, rank: "A" })); return f; };
 test("5v5 uses 5 different characters, puts the shooter up front and picks its own shape", () => {
   const d = E.compact(even(teamFixture()));
@@ -389,17 +390,18 @@ test("what you own exports and loads back, changes included", () => {
 
 test("ratings come first: no amount of skills, links, position or captain points beats a better rating", () => {
   const f = teamFixture();
-  // Card 6 (rated A at DF) becomes C with far bigger skills than anyone, and is asked for by a big link.
+  // Card 6 has far bigger skills than anyone, but the lowest rating.
   f.characters["6"].positionAptitude = [{ position: "RSB", rank: "C" }, { position: "CB", rank: "C" }];
   f.characters["6"].signatureSkills = [sk(BLOCK, 50), sk(SHOT, 50)];
   const d = E.compact(f);
   const heavy = { kPos: 999, kSkill: 999, kLink: 999, kCap: 999 };
-  for (const o of [{}, heavy]) {
+  const tier5 = { 1: "S", 2: "SS", 3: "SSS", 4: "SS", 5: "S+", 6: "-", 7: "SSS", 8: "S" };
+  for (const o of [{ tier5 }, { tier5, ...heavy }]) {
     const r = E.team(d, { mode: 5, ...o });
-    assert.ok(!r.rows.some(x => x.id === "6"), "the C card stays out");
+    assert.ok(!r.rows.some(x => x.id === "6"), "the card not on the list stays out");
     // The highest team rating of any 5 different characters in any shape, worked out the long way.
     let most = 0;
-    const own = d.owned.chars, at = (id, i) => E.rating(E.ratingAt(d.chars[id], E.ROLES[i]));
+    const own = d.owned.chars, at = (id, i) => (E.naturalRoles(d.chars[id])[i] ? E.tierRating(tier5[id]) : 0);
     const go = (k, ids, n, sum) => {
       if (ids.length === 5) { if (n.every(v => v >= 1 && v <= 3)) most = Math.max(most, sum); return; }
       if (k === own.length) return;
@@ -408,35 +410,44 @@ test("ratings come first: no amount of skills, links, position or captain points
     };
     go(0, [], [0, 0, 0], 0);
     assert.equal(r.rating, most);
-    assert.equal(r.rating, r.rows.reduce((a, x) => a + E.rating(x.rank), 0));
+    assert.equal(r.rating, r.rows.reduce((a, x) => a + E.tierRating(x.rank), 0));
     assert.ok(Math.abs(r.key - E.RATE_FIRST * r.rating - r.total) < 1e-6 && r.total < E.RATE_FIRST);
   }
-  // 10v10: the weights change who plays among equal ratings, never the team rating.
-  for (const formation of ["best", ...E.FORMATIONS.map(x => x.name)]) assert.equal(E.team(d, { mode: 10, formation, ...heavy }).rating, E.team(d, { mode: 10, formation }).rating);
-  // At the same rating, the points decide: the bigger skills play.
-  const same = E.compact(even(f));
-  assert.ok(E.team(same, { mode: 5 }).rows.some(x => x.id === "6"));
+  // 10v10: the weights change who plays among equal ratings, never the team rating; 5v5 tiers don't count there.
+  for (const formation of ["best", ...E.FORMATIONS.map(x => x.name)]) assert.equal(E.team(d, { mode: 10, formation, tier5, ...heavy }).rating, E.team(d, { mode: 10, formation }).rating);
+  // At the same tier, the points decide: the bigger skills play.
+  assert.ok(E.team(d, { mode: 5 }).rows.some(x => x.id === "6"));
 });
 
-test("5v5 needs an MF and uses a card's best rating in the role it plays", () => {
+test("the 5v5 rating is the card's tier on the list, which you can change", () => {
+  assert.deepEqual(["SSS", "SS", "S+", "S", "-", undefined].map(E.tierRating), [4, 3, 2, 1, 0, 0]);
+  const listed = Object.entries(E.TIER_5V5);
+  assert.equal(listed.length, 37, "every card on the list once");
+  const count = t => listed.filter(([, v]) => v === t).length;
+  assert.deepEqual(["SSS", "SS", "S+", "S"].map(count), [15, 8, 6, 8]);
+  const [id] = listed.find(([, v]) => v === "SSS");
+  assert.equal(E.tier5(id, {}), "SSS");
+  assert.equal(E.tier5(id, { [id]: "S" }), "S");
+  assert.equal(E.tier5(id, { [id]: "bad" }), "SSS", "a bad value means the list's");
+  assert.equal(E.tier5("77", {}), "-");
+  // Position ratings don't count in 5v5, and a tier counts only in a role the card is rated for or set to.
+  const d = E.compact(teamFixture());
+  const r = E.team(d, { mode: 5, tier5: { 4: "SSS" } });
+  assert.equal(r.rating, 4);
+  assert.equal(r.rows.find(x => x.id === "4").role, "FW");
+  const m = E.team(d, { mode: 5, tier5: { 4: "SSS" }, pick5: { 4: "DF" } });
+  assert.equal(m.rows.find(x => x.id === "4").rating, 4);
+});
+
+test("5v5 needs an MF and picks its shape from the ones the game allows", () => {
   assert.equal(E.SHAPES5.length, 6);
   assert.ok(E.SHAPES5.every(s => s.n[0] >= 1 && s.n[1] >= 1 && s.n[2] >= 1));
   const d = E.compact(teamFixture());
-  const r = E.team(d, { mode: 5 });
-  assert.ok(r.rows.some(x => x.role === "MF"));
-  for (const x of r.rows) assert.equal(x.rank, E.ratingAt(d.chars[x.id], x.role));
+  assert.ok(E.team(d, { mode: 5 }).rows.some(x => x.role === "MF"));
   // A shape saved before every team needed an MF counts as "best".
   assert.ok(E.SHAPES5.some(s => s.name === E.team(d, { mode: 5, formation: "2-0-3" }).formation));
-  const c = { ap: { OMF: "S", LMF: "A", CF: "A", RWG: "B" } };
-  assert.deepEqual([...E.ROLES.map(x => E.ratingAt(c, x)), E.ratingAt(c)], ["A", "S", "-", "S"]);
-  assert.equal(E.ratingAt({ ap: {} }, "FW"), "-");
   assert.deepEqual([...E.naturalRoles({ ap: {} })], [true, true, true]);
   assert.deepEqual([...E.naturalRoles({ ap: { OMF: "A", RMF: "A" } })], [false, true, false]);
-  // Set to a role the file has no rating for, a card's best rating counts there.
-  const all = Object.fromEntries(d.owned.chars.map(id => [id, "-"]));
-  const m = E.team(d, { mode: 5, pick5: { ...all, 4: "MF" }, lock: ["4"], formation: "1-3-1" });
-  const row = m.rows.find(x => x.id === "4");
-  assert.equal(row.rank, "S");
 });
 
 test("after ratings, Game8's 5v5 position counts, and you can change it", () => {
