@@ -47,7 +47,7 @@ button{min-height:44px;border-radius:10px;border:1px solid var(--line);backgroun
 .alert{background:var(--warnbg);border:2px solid var(--warnline);border-radius:12px;padding:10px 12px;margin:0 0 12px}
 .alert b{display:block;margin-bottom:2px}
 .strat{background:var(--soft);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:10px 12px;margin:0 0 12px}
-.strat p{margin:4px 0 0}
+.strat p,.strat ul{margin:4px 0 0}
 .total{font:800 2.2rem/1 var(--display);color:var(--acc)}
 .pick{border-top:1px solid var(--line);padding:10px 0}
 .pick:first-of-type{border-top:0;padding-top:0}
@@ -161,15 +161,16 @@ footer{color:var(--muted);font-size:.9rem;padding:4px 2px}
       <li><b>Then skills, by what they do:</b> each card's own match skills, and every link skill its cards switch on (5v5 links in 5v5, 10v10 links in 10v10), count their strength times their chance to trigger, as bluelockdb rates them. Each skill is sorted by its description into Shooting (shot success, shot rate, shot range, the long-range penalty, or lowering the other team's Shot Block), Attacking (attack and breakthrough success, dribbling speed and distance), Passing (pass success, crosses, pass reach and being the pass target, or lowering the other team's Interception), Defending (Shot Block, Interception, Ball Ravenous, Attack Stop, or lowering the other side's shots and attacks), Second ball, or General (plain stat boosts and anything else). The first effect a description names decides. These are the areas bluelockdb's match-mechanics guide covers. Checked against the effect tags bluelockdb gives each link skill, the group matches one of a skill's tags for 209 of 212.</li>
       <li><b>Kinds of skill by position:</b> the game's Help (Edit Team) says forwards take part in attacks more, defenders in defence more, and midfielders in both. So by default Shooting and Attacking count 1 at FW and 0.25 at DF, Defending 1 at DF and 0.25 at FW, Passing 1 at MF, Second ball 0.5–0.75 and General 0.5 everywhere (estimates; change them under What each kind of skill counts). A link skill counts for the position of the card it belongs to. Own skills are scored against the most any of your cards' own skills score in any position (= 10 points × the skill weight, 0.5 by default), and each link skill on the same scale × the link weight (0.5), so a link skill counts as much as an own skill of the same strength (estimates).</li>
       <li><b>Captain:</b> the leftmost player is the captain and starts with the ball at kickoff and on restarts; being captain gives no stat bonus (<a href="https://gamerch.com/bluelockpwc/630508">Gamerch</a>, <a href="https://boostroom.com/blog/blue-lock-pwc-team-building-guide-best-lineups-roles-and-synergies">BoostRoom</a>). The guides say to pick an FW or MF, since a DF captain often wastes the attack. So the builder makes the player who isn't playing DF with the strongest Shooting and Attacking skills (against your best = 10 points) the captain, and counts it × the captain weight (0.3, an estimate). You can pick the captain yourself. 10v10 is assumed to work the same way. A saved bluelockdb team's first card is its captain.</li>
-      <li><b>Team strategy:</b> the game lets you pick one of three (<a href="https://boostroom.com/blog/blue-lock-pwc-team-building-guide-best-lineups-roles-and-synergies">BoostRoom</a>): Shoot Aggressively From Range suits high Kick Power and strong forwards, Dribble Breakthrough suits Speed and Physical, and Pass Priority suits Technical and Intelligence in a midfield-heavy team. <a href="https://gamerch.com/bluelockpwc/630508">Gamerch</a> sorts players by the same three. The builder picks the strategy for the finished line-up, so it never changes who plays. Half of the fit is stats: how much of each player's stats go to the strategy's, against the average card in your file. Half is skills: how much of the team's Shooting, Attacking and Passing skills, active link skills included, are the strategy's kind (Shooting, Attacking or Passing). Both count more in the positions where that kind of skill counts more. The guides don't say what each strategy changes in a match, so the fit is an estimate. It uses the cards' own stats, so if you trained your players differently, go with the strategy that suits their highest trained stats.</li>
+      <li><b>Team strategy in 5v5:</b> the game lets you pick one of three (<a href="https://boostroom.com/blog/blue-lock-pwc-team-building-guide-best-lineups-roles-and-synergies">BoostRoom</a>): Shoot Aggressively From Range suits high Kick Power and strong forwards, Dribble Breakthrough suits Speed and Physical, and Pass Priority suits Technical and Intelligence in a midfield-heavy team. <a href="https://gamerch.com/bluelockpwc/630508">Gamerch</a> sorts players by the same three. The builder picks the strategy for the finished line-up, so it never changes who plays. Half of the fit is stats: how much of each player's stats go to the strategy's, against the average card in your file. Half is skills: how much of the team's Shooting, Attacking and Passing skills, active link skills included, are the strategy's kind (Shooting, Attacking or Passing). Both count more in the positions where that kind of skill counts more. The guides don't say what each strategy changes in a match, so the fit is an estimate. It uses the cards' own stats, so if you trained your players differently, go with the strategy that suits their highest trained stats.</li>
+      <li><b>Team strategy in 10v10:</b> 10v10 has its own five strategies, worded here as on the game's Select Strategy screen. No guide we found says what suits each, so the fit is an estimate from what each one says it does. It averages three things, each against an average team (= 100): the players' stats, their match skills, and how many positions the formation gives it. Shooting from a distance looks at Kick Power, Shooting skills and forwards. Passing looks at Technical, Intelligence, Passing skills and midfielders. Long passes look at Speed, Kick Power and Shooting skills up front, with Technical and Passing skills behind. Central Attacks look at Physical, Technical, Kick Power and all three kinds of skill at CF, OMF and DMF; Side Attacks at Speed, Technical and the same skills at the wing, side midfield and side back positions. As in 5v5, it never changes who plays and uses the cards' own stats.</li>
       <li><b>5v5 shape:</b> no fixed slots. "Best for my cards" tries every split with at least one FW, one MF and one DF (the game's Help, Edit Team) and keeps the best; you can also pick one.</li>
       <li><b>Two 5v5 teams:</b> no card plays in both teams, and no character either unless you allow it. The builder aims for the highest combined rating, then points: it starts from your best team plus the best of what's left, from an even draft, and from the highest-rated 10 characters, then keeps swapping cards between the teams and the bench while the result improves. Locked cards play in one of the two teams.</li>
       <li><b>10v10:</b> formations 4-3-3, 4-2-4, 4-4-2, 3-1-4-2 and 3-4-3 (bluelockdb's Team Builder). "Best formation" finds the highest team rating each one can reach and searches the ones that reach the most.</li>
       <li><b>Search:</b> 5v5 checks every line-up of 5 different characters (your strongest 30 cards if you own more) in every allowed shape. 10v10 starts from the highest-rated line-up for the formation and keeps swapping players while the points rise, from 12 starts, so the rating is the highest possible and the points are close to it. Locked cards always play; left-out cards never do. The backup is the best card not in the team for that spot, with what the team loses.</li>
       <li><b>Not counted: stats.</b> You train every player, so a card's own stats depend on your training and don't count. My cards shows them at the card's level; a few cards in the file have stats on a much larger scale than the rest, shown at a typical total and marked "estimated".</li>
     </ul>
-    <p><b>Estimates:</b> the 5v5 tier list and how far apart its tiers are, how much Game8's 5v5 position, skills, links and the captain count against each other, 4 points for a position Game8 doesn't list, how much each kind of skill counts at each position, and how well each team strategy fits (half stats, half skills).</p>
-    <p class="muted small">Sources: your bluelockdb export (bluelockdb.com) · the game's in-game Help (Edit Team and match screens, as of Dec 18, 2026) · <a href="https://bluelockdb.com/shot-mechanics/">bluelockdb: match mechanics</a> · a 5v5 tier list supplied by the owner · Game8, Gamerch and BoostRoom, linked above</p>
+    <p><b>Estimates:</b> the 5v5 tier list and how far apart its tiers are, how much Game8's 5v5 position, skills, links and the captain count against each other, 4 points for a position Game8 doesn't list, how much each kind of skill counts at each position, and how well each team strategy fits.</p>
+    <p class="muted small">Sources: your bluelockdb export (bluelockdb.com) · the game's in-game Help (Edit Team and match screens, as of Dec 18, 2026) and 10v10 Select Strategy screen (Dec 25, 2026) · <a href="https://bluelockdb.com/shot-mechanics/">bluelockdb: match mechanics</a> · a 5v5 tier list supplied by the owner · Game8, Gamerch and BoostRoom, linked above</p>
   </section>
 
   <footer>Fan-made. Not affiliated with Blue Lock, the game's makers or bluelockdb.</footer>
@@ -596,13 +597,21 @@ const ENGINE = (() => {
     return { key: RATE_FIRST * rated + total, rating: rated, total, rows, links, posPts: sum("posPts"), skillPts: sum("skill"), linkPts, captain: cap ? cap.id : null, capPts };
   }
 
-  // The game's three team strategies and what suits each (BoostRoom's team-building guide): the stats (in STATS order) and
+  // The game's three 5v5 team strategies and what suits each (BoostRoom's team-building guide): the stats (in STATS order) and
   // the kind of match skill that go with it.
   const STRATEGIES = [
     { id: "shoot", name: "Shoot Aggressively From Range", st: [5], g: 0 },
     { id: "dribble", name: "Dribble Breakthrough", st: [1, 2], g: 1 },
     { id: "pass", name: "Pass Priority", st: [3, 4], g: 2 },
   ];
+  // How much of a card's stats go to the given ones, against the average card in the file (1 = the same).
+  function statLean(data) {
+    const share = id => { const st = data.chars[id].st || [], sum = st.reduce((a, b) => a + b, 0); return sum ? st.map(v => v / sum) : null; };
+    const avg = [0, 0, 0, 0, 0, 0];
+    for (const id of Object.keys(data.chars)) (share(id) || []).forEach((v, i) => { avg[i] += v; });
+    const total = avg.reduce((a, b) => a + b, 0);
+    return (id, list) => { const sh = share(id); return sh && total ? list.reduce((a, i) => a + (avg[i] ? sh[i] * total / avg[i] : 1), 0) / list.length : 1; };
+  }
   // How well each strategy suits a line-up, as shares that add up to 1 (best first). Half is stats: how much of each
   // player's stats go to the strategy's stats, against the average card in the file. Half is skills: how much of the
   // line-up's Shooting, Attacking and Passing skills, link skills included, are the strategy's kind. Both count more in
@@ -610,18 +619,15 @@ const ENGINE = (() => {
   function strategies(data, t, gw) {
     const rows = t.rows.filter(r => r.id);
     if (!rows.length) return [];
-    const share = id => { const st = data.chars[id].st || [], sum = st.reduce((a, b) => a + b, 0); return sum ? st.map(v => v / sum) : null; };
-    const avg = [0, 0, 0, 0, 0, 0];
-    for (const id of Object.keys(data.chars)) (share(id) || []).forEach((v, i) => { avg[i] += v; });
-    const total = avg.reduce((a, b) => a + b, 0);
+    const lean = statLean(data);
     const roleOf = new Map(rows.map(r => [r.id, r.role]));
     const out = STRATEGIES.map(x => {
       let stat = 0, w = 0, skill = 0;
       const by = new Map(rows.map(r => [r.id, 0]));
       const add = (id, v) => { skill += v; if (id) by.set(id, by.get(id) + v); };
       for (const r of rows) {
-        const k = gw[r.role][x.g], sh = share(r.id);
-        stat += k * (sh && total ? x.st.reduce((a, i) => a + (avg[i] ? sh[i] * total / avg[i] : 1), 0) / x.st.length : 1); w += k;
+        const k = gw[r.role][x.g];
+        stat += k * lean(r.id, x.st); w += k;
         add(r.id, k * byGroup(data.chars[r.id].sk)[x.g]);
       }
       for (const l of t.links) {
@@ -635,6 +641,53 @@ const ENGINE = (() => {
     part("stat"); part("skill");
     for (const x of out) x.fit = (x.stat + x.skill) / 2;
     return out.sort((a, b) => b.fit - a.fit);
+  }
+
+  // 10v10 has its own five strategies, worded as on the game's Select Strategy screen (the owner's screenshots, 2026-12-25).
+  // No guide says what suits each, so this follows what each one says it does (an estimate): the weight of each position in
+  // it (k), the stats and kinds of skill (0 Shooting, 1 Attacking, 2 Passing) that matter there, and the positions it needs
+  // on the pitch (n). Long passes go from midfield and defence to the front line; central and side attacks run through
+  // the positions in the middle and on the wings, forwards most and defenders least (the game's Help).
+  const LANE = { CF: 0, OMF: 0, DMF: 0, LWG: 1, RWG: 1, LMF: 1, RMF: 1, LSB: 1, RSB: 1 };
+  const ATTACKS = { FW: 1, MF: 0.75, DF: 0.25 };
+  const inLane = lane => p => (LANE[p] === lane ? ATTACKS[POS_ROLE[p]] : 0);
+  const isRole = role => p => (POS_ROLE[p] === role ? 1 : 0);
+  const STRATEGIES10 = [
+    { id: "shoot", name: "Shoot aggressively, even from a distance.", k: p => ({ FW: 1, MF: 0.5, DF: 0.25 })[POS_ROLE[p]], st: () => [5], g: () => [0], n: isRole("FW"), stats: "Kick Power", skills: "Shooting", where: "forwards" },
+    { id: "pass", name: "Focus on passing, then shoot from near the goal.", k: p => ({ FW: 0.5, MF: 1, DF: 0.5 })[POS_ROLE[p]], st: () => [3, 4], g: () => [2], n: isRole("MF"), stats: "Technical and Intelligence", skills: "Passing", where: "midfielders" },
+    { id: "long", name: "Move the ball to the front line with long passes and take shots", k: p => ({ FW: 1, MF: 0.5, DF: 0.5 })[POS_ROLE[p]], st: p => (POS_ROLE[p] === "FW" ? [1, 5] : [3]), g: p => (POS_ROLE[p] === "FW" ? [0] : [2]), n: isRole("FW"), stats: "Speed and Kick Power up front with Technical behind", skills: "Shooting up front and Passing behind", where: "forwards" },
+    { id: "central", name: "Aim for Central Attacks during a chance", k: inLane(0), st: () => [2, 3, 5], g: () => [0, 1, 2], n: inLane(0), stats: "Physical, Technical and Kick Power in the middle", skills: "attacking, shooting and passing in the middle", where: "players in the middle (CF, OMF, DMF)" },
+    { id: "side", name: "Aim for Side Attacks during a chance", k: inLane(1), st: () => [1, 3], g: () => [0, 1, 2], n: inLane(1), stats: "Speed and Technical on the wings", skills: "attacking, shooting and passing on the wings", where: "players on the wings" },
+  ];
+  // How well each 10v10 strategy suits a line-up, best first; 1 = an average team. The average of three parts, each against
+  // the average: its stats, its skills (against the cards in the file rated for each role) and the positions the formation
+  // gives it (against bluelockdb's five formations). It never changes who plays.
+  function strategies10(data, t) {
+    const rows = t.rows.filter(r => r.id);
+    if (!rows.length) return [];
+    const lean = statLean(data), skills = id => byGroup(data.chars[id].sk);
+    const usual = ROLES.map((_, i) => {
+      const ids = Object.keys(data.chars).filter(id => naturalRoles(data.chars[id])[i]);
+      return [0, 1, 2].map(g => (ids.length ? ids.reduce((a, id) => a + skills(id)[g], 0) / ids.length : 0));
+    });
+    const posOf = new Map(rows.map(r => [r.id, r.pos]));
+    return STRATEGIES10.map(x => {
+      let w = 0, stat = 0, skill = 0, base = 0, n = 0;
+      const by = new Map(rows.map(r => [r.id, 0]));
+      const add = (id, p, list) => { const v = x.k(p) * x.g(p).reduce((a, g) => a + list[g], 0); skill += v; by.set(id, by.get(id) + v); };
+      for (const r of rows) {
+        const k = x.k(r.pos);
+        w += k; stat += k * lean(r.id, x.st(r.pos)); n += x.n(r.pos);
+        base += k * x.g(r.pos).reduce((a, g) => a + usual[ROLES.indexOf(r.role)][g], 0);
+        add(r.id, r.pos, skills(r.id));
+      }
+      for (const l of t.links) for (const id of l.tg) add(id, posOf.get(id), byGroup(l.skills).map(v => v / l.tg.length));
+      const typical = FORMATIONS.reduce((a, f) => a + f.slots.reduce((b, p) => b + x.n(p), 0), 0) / FORMATIONS.length;
+      const out = { id: x.id, name: x.name, stats: x.stats, skills: x.skills, where: x.where, stat: w ? stat / w : 0, skill: base ? skill / base : w ? 1 : 0, spots: n / typical };
+      out.led = [...by].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([id]) => id);
+      out.fit = (out.stat + out.skill + out.spots) / 3;
+      return out;
+    }).sort((a, b) => b.fit - a.fit);
   }
 
   // 5v5: the best role for each of 5 players, for the allowed shapes, with links valued at their card's role.
@@ -963,11 +1016,11 @@ const ENGINE = (() => {
       for (const f of FORMATIONS) { const r = evalTeam(P, t.ids.slice(0, 10), f.slots, false, relAll, t.ids[0] || ""); if (!b || r.key > b.key) b = { name: t.name, ...r, formation: f.name }; }
       return b;
     });
-    for (const t of [best, best.second, ...saved]) if (t) t.strategy = strategies(data, t, P.gw);
+    for (const t of [best, best.second, ...saved]) if (t) t.strategy = mode === 10 ? strategies10(data, t) : strategies(data, t, P.gw);
     return { mode, ...best, locked, saved, poolSize: pool.length };
   }
 
-  return { VERSION: 5, STATS, REV, APT, ROLES, SHAPES5, FORMATIONS, POS_ROLE, POS_K, LINK_K, SKILL_K, CAP_K, G8_5V5, POS5_OTHER, RATE_FIRST, rating, TIERS, TIER_5V5, tierRating, tier5, pick5, pos5, GROUPS, GROUP_NAMES, GROUP_W, STRATEGIES, groupWeights, skillGroup, naturalRoles, statsAt, compact, compactAdvisors, merge, ownedExport, edit, team };
+  return { VERSION: 5, STATS, REV, APT, ROLES, SHAPES5, FORMATIONS, POS_ROLE, POS_K, LINK_K, SKILL_K, CAP_K, G8_5V5, POS5_OTHER, RATE_FIRST, rating, TIERS, TIER_5V5, tierRating, tier5, pick5, pos5, GROUPS, GROUP_NAMES, GROUP_W, STRATEGIES, STRATEGIES10, groupWeights, skillGroup, naturalRoles, statsAt, compact, compactAdvisors, merge, ownedExport, edit, team };
 })();
 </script>
 
@@ -1116,6 +1169,14 @@ const ENGINE = (() => {
       const stratHtml = t => {
         const [a, b] = t.strategy || [];
         if (!a) return "";
+        const next = near => `<p class="small">${near ? `Close call: <b>${esc(b.name)}</b> suits it almost as well, so try both.` : `If it isn't working, try <b>${esc(b.name)}</b>${/\.$/.test(b.name) ? "" : "."}`}</p>`;
+        if (r.mode === 10) {
+          // Every part above average, the strongest first; 100 = an average team.
+          const pct = v => `${Math.abs(Math.round((v - 1) * 100))}% ${v >= 1 ? "above" : "below"} average`;
+          const why = [["skill", `${a.skills} skills`], ["stat", a.stats], ["spots", `number of ${a.where}`]].sort((p, q) => a[q[0]] - a[p[0]]).filter(([k], i) => !i || a[k] > 1.005).map(([k, label]) => `${label} ${pct(a[k])}`).join("; ");
+          return `<div class="strat"><b>Team strategy: ${esc(a.name)}</b><p class="small">Why: ${esc(why)}.${a.led.length ? ` Led by ${esc(a.led.map(cname).join(" and "))}.` : ""}</p>${next(a.fit - b.fit < 0.05)}`
+            + `<p class="muted small">Fit (100 = an average team):</p><ul class="muted small">${t.strategy.map(x => `<li>${esc(x.name)} <b>${Math.round(x.fit * 100)}</b></li>`).join("")}</ul></div>`;
+        }
         const pc = x => Math.round(x.fit * 100), close = a.fit - b.fit < 0.05;
         const stats = a.st.map(i => E.STATS[i]).join(" and "), kind = E.GROUP_NAMES[E.GROUPS[a.g]];
         // The reason is whichever half favours it: skills (its kind is the biggest share) or else stats.
@@ -1123,7 +1184,7 @@ const ENGINE = (() => {
         const why = bySkill ? `${kind} is its biggest kind of skill (${Math.round(a.skill * 100)}% of its Shooting, Attacking and Passing skills), led by ${a.led.map(cname).join(" and ")}`
           : `Its players' stats lean to ${stats}${a.led.length ? `, and ${kind} skills (${Math.round(a.skill * 100)}%) come from ${a.led.map(cname).join(" and ")}` : ""}`;
         return `<div class="strat"><b>Team strategy: ${esc(a.name)}</b><p class="small">${esc(why)}. It works best with high ${esc(stats)}.</p>`
-          + `<p class="small">${close ? `Close call: <b>${esc(b.name)}</b> suits it almost as well, so try both.` : `If it isn't working, try <b>${esc(b.name)}</b>.`}</p>`
+          + next(close)
           + `<p class="muted small">Fit: ${t.strategy.map(x => `${esc(x.name)} ${pc(x)}%`).join(" · ")}</p></div>`;
       };
       const linksHtml = t => {

@@ -475,11 +475,9 @@ test("every team gets the strategy that suits its stats and skills, without chan
   // Everyone has the same skill and leans to the same stats: the strategy follows.
   const make = (desc, stats) => { const f = even(teamFixture()); for (const c of Object.values(f.characters)) { c.signatureSkills = [sk(desc, 1)]; c.matchSkills = []; } for (const id of [1, 2, 3, 4, 5]) if (stats) Object.assign(f.characters[id].card.stats, stats); return E.compact(f); };
   const top = (desc, stats, mode = 5) => E.team(make(desc, stats), { mode, lock: ["1", "2", "3", "4", "5"] }).strategy[0].id;
-  for (const mode of [5, 10]) {
-    assert.equal(top(SHOT, null, mode), "shoot");
-    assert.equal(top(RUN, null, mode), "dribble");
-    assert.equal(top(PASS, null, mode), "pass");
-  }
+  assert.equal(top(SHOT), "shoot");
+  assert.equal(top(RUN), "dribble");
+  assert.equal(top(PASS), "pass");
   // No skills of those kinds: the stats decide.
   assert.equal(top(BLOCK, { kickPower: 3e9 }), "shoot");
   assert.equal(top(BLOCK, { speed: 2e9, physical: 2e9 }), "dribble");
@@ -497,4 +495,43 @@ test("every team gets the strategy that suits its stats and skills, without chan
   // Different stats change the strategy, not the line-up.
   for (const id of [2, 3, 4]) f.characters[id].card.stats.kickPower = 3e9;
   assert.deepEqual([...E.team(E.compact(f), { mode: 5 }).ids], [...r.ids]);
+});
+
+test("10v10 has its own five strategies, picked by stats, skills and positions", () => {
+  assert.deepEqual([...E.STRATEGIES10.map(x => x.id)], ["shoot", "pass", "long", "central", "side"]);
+  // Ten different characters who can play anywhere, all alike except for what each case changes at their position.
+  const make = change => {
+    const f = { source: "test", scraped: "2026-12-12T00:00:00Z", characters: {}, supportCards: {}, owned: { "blpwcdb-owned-cards": [] } };
+    E.FORMATIONS[0].slots.forEach((pos, i) => {
+      const id = 50 + i, stats = { stamina: 4e8, speed: 4e8, physical: 4e8, technical: 4e8, kickPower: 4e8, intelligence: 4e8 };
+      const c = { card: { id, name: `Player ${id}`, cardTitle: "[test]", stats }, characterName: `Player ${id}`, maxLevel: 150, positionAptitude: [{ position: pos, rank: "S" }], matchSkills: [], signatureSkills: [sk(SHOT, 0.5), sk(RUN, 0.5), sk(PASS, 0.5)] };
+      change(c, pos); f.characters[id] = c; f.owned["blpwcdb-owned-cards"].push(id);
+    });
+    return E.team(E.compact(f), { mode: 10, formation: "4-3-3" });
+  };
+  const role = p => E.POS_ROLE[p];
+  const stat = (test, list) => (c, p) => { if (test(p)) for (const k of list) c.card.stats[k] = 12e8; };
+  const cases = {
+    shoot: stat(p => role(p) !== "DF", ["kickPower"]),
+    pass: stat(p => p !== "CB", ["intelligence"]),
+    long: (c, p) => { stat(x => role(x) === "FW", ["speed", "kickPower"])(c, p); stat(x => role(x) !== "FW", ["technical"])(c, p); },
+    central: stat(p => ["CF", "OMF", "DMF"].includes(p), ["physical", "technical", "kickPower"]),
+    side: stat(p => ["LWG", "RWG", "LSB", "RSB"].includes(p), ["speed", "technical"]),
+  };
+  for (const [id, change] of Object.entries(cases)) {
+    const t = make(change), by = Object.fromEntries(t.strategy.map(x => [x.id, x]));
+    assert.equal(t.strategy.length, 5);
+    assert.ok(t.strategy.every((x, i) => !i || t.strategy[i - 1].fit >= x.fit), "best first");
+    assert.equal(Object.values(by).reduce((a, x) => (x.stat > a.stat ? x : a)).id, id, `${id} has the best stats for it`);
+    for (const x of t.strategy) assert.ok(Math.abs(x.fit - (x.stat + x.skill + x.spots) / 3) < 1e-9);
+  }
+  // Everyone alike: stats and skills are average, so the formation's positions decide.
+  const flat = make(() => {});
+  for (const x of flat.strategy) { assert.ok(Math.abs(x.stat - 1) < 1e-9); assert.ok(Math.abs(x.skill - 1) < 1e-9); }
+  // Better skills on the wings make Side Attacks fit better; Central Attacks stay the same against the average.
+  const wing = make((c, p) => { if (["LWG", "RWG", "LSB", "RSB"].includes(p)) c.signatureSkills.push(sk(RUN, 3)); });
+  assert.equal(wing.strategy[0].id, "side");
+  assert.ok(wing.strategy[0].led.every(id => ["LWG", "RWG"].includes(wing.rows.find(r => r.id === id).pos)));
+  // 5v5 keeps its three.
+  assert.equal(E.team(E.compact(teamFixture()), { mode: 5 }).strategy.length, 3);
 });
