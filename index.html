@@ -132,7 +132,7 @@ footer{color:var(--muted);font-size:.9rem;padding:4px 2px}
       <div><label for="klink">How much each link skill counts</label><input id="klink" type="number" inputmode="decimal" min="0" max="3" step="0.05"></div>
       <div><label for="kcap">How much the captain counts</label><input id="kcap" type="number" inputmode="decimal" min="0" max="3" step="0.05"></div>
     </div>
-    <p class="muted small" style="margin-top:8px"><b>Ratings come first, always.</b> Each player counts their rating where they play: S 7, A 6, B 5, C 3, none 0. The team with the highest rating wins. The numbers above only decide between line-ups with the same team rating: Game8's 5v5 position (10 points there, 4 in another position the card is rated for; change any card's in My cards), each player's own skills for their position (up to 5 points), each link skill on the same scale, and the captain (up to 3). They're estimates: change them if your matches say otherwise.</p>
+    <p class="muted small" style="margin-top:8px"><b>Ratings come first, always.</b> In 5v5 each player counts their tier on the 5v5 tier list: SSS 4, SS 3, S+ 2, S 1, not listed 0. In 10v10 it's their rating at that position: S 7, A 6, B 5, C 3, none 0. The team with the highest total wins. The numbers above only decide between line-ups with the same team rating: Game8's 5v5 position (10 points there, 4 in another position the card is rated for; change any card's tier or position in My cards), each player's own skills for their position (up to 5 points), each link skill on the same scale, and the captain (up to 3). They're estimates: change them if your matches say otherwise.</p>
     <details style="margin:8px 0">
       <summary>What each kind of skill counts, by position</summary>
       <p class="muted small">Skills are sorted by what their description says they do. The game's Help says forwards take part in attacks more, defenders in defence more and midfielders in both; the numbers are estimates.</p>
@@ -152,8 +152,10 @@ footer{color:var(--muted);font-size:.9rem;padding:4px 2px}
     <h2 id="h-how">How it decides</h2>
     <ul>
       <li><b>Card data:</b> ratings, match skills, link skills and the characters you own come from your bluelockdb cards file. What you change in My cards replaces it, and a file you load later adds its cards to the saved ones and keeps your changes for cards you already had. Levels are only for your own record and the stats My cards shows: they don't change the teams.</li>
-      <li><b>Ratings come first</b> (the owner's choice). Each player counts the card's rating where it plays, from your file: S 7, A 6, B 5, C 3, none 0, in proportion to bluelockdb's Team Builder multipliers (S ×1.2, A ×1.1, B ×1, C ×0.8, none ×0.5). The line-up with the highest total wins, whatever the rest says; the points below only decide between line-ups with the same team rating. In 10v10 it's the rating at that exact position; the game's Help says a matching position gives a stat bonus and any other a significant stat penalty. In 5v5 it's the card's best rating at a position of its role (FW: CF, LWG, RWG; MF: OMF, DMF, LMF, RMF; DF: CB, LSB, RSB). The game's Help says Position Aptitude isn't applied in 5v5, so there the rating is only a sign of how strong the card is.</li>
-      <li><b>Then Game8's 5v5 position:</b> 10 points if the card plays where Game8's chart of recommended characters for each position in 5v5 lists it (<a href="https://game8.jp/bluelockpwc/511452">Game8's position guide</a>, read on 2026-12-19), 4 in another position it's rated for (an estimate), 0 anywhere else. Each card on the chart was matched by its art, type and rarity, and every match was checked against the card's rated positions in your file. A card the chart doesn't cover yet (newer cards, and a few that couldn't be matched for sure) counts 10 in every position it's rated for until you set it in My cards, where you can also change any card's position. If you set a role the file has no rating for, the card's best rating counts there.</li>
+      <li><b>Ratings come first</b> (the owner's choice). The line-up with the highest total rating wins, whatever the rest says; the points below only decide between line-ups with the same team rating.</li>
+      <li><b>The rating in 5v5</b> is the card's tier on a tier list the owner supplied for 5v5 (a screenshot from 2026-12-25 whose source isn't named): SSS 4, SS 3, S+ 2, S 1, not listed 0 (equal steps are an estimate). Each card was matched by its title, type and art. The list also ranks advisors, who don't play, so they're left out. A tier counts in the roles the card is rated for in your file, or the one Game8 or you put it in, and 0 elsewhere. Set the tier of any card in My cards, such as one released after the list. The S/A/B/C position ratings don't count in 5v5, as the game's Help says (Position Aptitude isn't applied in 5v5).</li>
+      <li><b>The rating in 10v10</b> is the card's rating at that exact position, from your file: S 7, A 6, B 5, C 3, none 0, in proportion to bluelockdb's Team Builder multipliers (S ×1.2, A ×1.1, B ×1, C ×0.8, none ×0.5). The game's Help says a matching position gives a stat bonus and any other a significant stat penalty.</li>
+      <li><b>Then Game8's 5v5 position:</b> 10 points if the card plays where Game8's chart of recommended characters for each position in 5v5 lists it (<a href="https://game8.jp/bluelockpwc/511452">Game8's position guide</a>, read on 2026-12-19), 4 in another position it's rated for (an estimate), 0 anywhere else. Each card on the chart was matched by its art, type and rarity, and every match was checked against the card's rated positions in your file. A card the chart doesn't cover yet (newer cards, and a few that couldn't be matched for sure) counts 10 in every position it's rated for until you set it in My cards, where you can also change any card's position.</li>
       <li><b>Then skills, by what they do:</b> each card's own match skills, and every link skill its cards switch on (5v5 links in 5v5, 10v10 links in 10v10), count their strength times their chance to trigger, as bluelockdb rates them. Each skill is sorted by its description into Shooting (shot success, shot rate, shot range, the long-range penalty, or lowering the other team's Shot Block), Attacking (attack and breakthrough success, dribbling speed and distance), Passing (pass success, crosses, pass reach and being the pass target, or lowering the other team's Interception), Defending (Shot Block, Interception, Ball Ravenous, Attack Stop, or lowering the other side's shots and attacks), Second ball, or General (plain stat boosts and anything else). The first effect a description names decides. These are the areas bluelockdb's match-mechanics guide covers. Checked against the effect tags bluelockdb gives each link skill, the group matches one of a skill's tags for 209 of 212.</li>
       <li><b>Kinds of skill by position:</b> the game's Help (Edit Team) says forwards take part in attacks more, defenders in defence more, and midfielders in both. So by default Shooting and Attacking count 1 at FW and 0.25 at DF, Defending 1 at DF and 0.25 at FW, Passing 1 at MF, Second ball 0.5–0.75 and General 0.5 everywhere (estimates; change them under What each kind of skill counts). A link skill counts for the position of the card it belongs to. Own skills are scored against the most any of your cards' own skills score in any position (= 10 points × the skill weight, 0.5 by default), and each link skill on the same scale × the link weight (0.5), so a link skill counts as much as an own skill of the same strength (estimates).</li>
       <li><b>Captain:</b> the leftmost player is the captain and starts with the ball at kickoff and on restarts; being captain gives no stat bonus (<a href="https://gamerch.com/bluelockpwc/630508">Gamerch</a>, <a href="https://boostroom.com/blog/blue-lock-pwc-team-building-guide-best-lineups-roles-and-synergies">BoostRoom</a>). The guides say to pick an FW or MF, since a DF captain often wastes the attack. So the builder makes the player who isn't playing DF with the strongest Shooting and Attacking skills (against your best = 10 points) the captain, and counts it × the captain weight (0.3, an estimate). You can pick the captain yourself. 10v10 is assumed to work the same way. A saved bluelockdb team's first card is its captain.</li>
@@ -163,8 +165,8 @@ footer{color:var(--muted);font-size:.9rem;padding:4px 2px}
       <li><b>Search:</b> 5v5 checks every line-up of 5 different characters (your strongest 30 cards if you own more) in every allowed shape. 10v10 starts from the highest-rated line-up for the formation and keeps swapping players while the points rise, from 12 starts, so the rating is the highest possible and the points are close to it. Locked cards always play; left-out cards never do. The backup is the best card not in the team for that spot, with what the team loses.</li>
       <li><b>Not counted: stats.</b> You train every player, so a card's own stats depend on your training and don't count. My cards shows them at the card's level; a few cards in the file have stats on a much larger scale than the rest, shown at a typical total and marked "estimated".</li>
     </ul>
-    <p><b>Estimates:</b> using ratings in 5v5 at all, how much Game8's 5v5 position, skills, links and the captain count against each other, 4 points for a position Game8 doesn't list, and how much each kind of skill counts at each position.</p>
-    <p class="muted small">Sources: your bluelockdb export (bluelockdb.com) · the game's in-game Help (Edit Team and match screens, as of Dec 18, 2026) · <a href="https://bluelockdb.com/shot-mechanics/">bluelockdb: match mechanics</a> · Game8, Gamerch and BoostRoom, linked above</p>
+    <p><b>Estimates:</b> the 5v5 tier list and how far apart its tiers are, how much Game8's 5v5 position, skills, links and the captain count against each other, 4 points for a position Game8 doesn't list, and how much each kind of skill counts at each position.</p>
+    <p class="muted small">Sources: your bluelockdb export (bluelockdb.com) · the game's in-game Help (Edit Team and match screens, as of Dec 18, 2026) · <a href="https://bluelockdb.com/shot-mechanics/">bluelockdb: match mechanics</a> · a 5v5 tier list supplied by the owner · Game8, Gamerch and BoostRoom, linked above</p>
   </section>
 
   <footer>Fan-made. Not affiliated with Blue Lock, the game's makers or bluelockdb.</footer>
@@ -386,10 +388,23 @@ const ENGINE = (() => {
     return best ? best.g : "GE";
   }
   // Ratings come first (the owner's choice): the line-up with the highest team rating wins, and everything else only
-  // decides between line-ups with the same team rating. A rating counts S 7, A 6, B 5, C 3, none 0, in proportion to
+  // decides between line-ups with the same team rating. In 10v10 a position rating counts S 7, A 6, B 5, C 3, none 0, in proportion to
   // bluelockdb's rating multipliers above the one for no rating. RATE_FIRST is larger than all the other points together.
   const RATE_FIRST = 1e4, EPS = 1e-7;
   const rating = rank => Math.round(((APT[rank] ?? APT["-"]) - APT["-"]) * 10);
+  // In 5v5 the rating is the card's tier on a tier list the owner supplied for 5v5 (a screenshot, 2026-12-25; its source
+  // isn't named). Each card was matched to the game's card ID by its title, type and art. The list also ranks advisors,
+  // who don't play, so they're left out. Each tier counts one more than the next (an estimate); cards not listed count 0.
+  // You can set any card's tier in My cards.
+  const TIERS = ["SSS", "SS", "S+", "S", "-"];
+  const tierRating = t => (TIERS.includes(t) ? TIERS.length - 1 - TIERS.indexOf(t) : 0);
+  const LIST_5V5 = {
+    SSS: [10026008, 10041002, 10007008, 10036004, 10015011, 10017005, 10008010, 10016008, 10035005, 10033004, 10022010, 10027005, 10025009, 10001011, 10021010],
+    SS: [10039003, 10015010, 10009006, 10008009, 10034003, 10026007, 10040003, 10027003],
+    "S+": [10041001, 10022009, 10001010, 10021009, 10025008, 10500005],
+    S: [10036003, 10035004, 10033003, 10016007, 10007007, 10026006, 10039002, 10025007],
+  };
+  const TIER_5V5 = Object.fromEntries(Object.entries(LIST_5V5).flatMap(([t, ids]) => ids.map(id => [id, t])));
   // Weights for everything else (estimates; adjustable on the page): Game8's position for the card in 5v5 is worth POS_K,
   // the most any of your cards' own skills score in a role is worth SKILL_K, and a link skill counts on the same
   // scale × LINK_K. No weight counts past MAX_K, so the points can't reach RATE_FIRST.
@@ -481,9 +496,8 @@ const ENGINE = (() => {
     if (["FW", "MF", "DF", "-"].includes(m)) return m;
     return G8_5V5[id] || "";
   }
-  // A card's rating in 5v5 as FW, MF or DF: its best one at any position of that role. If you set its 5v5 position to a
-  // role the file has no rating for, its best rating anywhere counts there.
-  const ratingAt = (c, role) => Object.entries(c.ap || {}).reduce((a, [p, r]) => (POS_ROLE[p] && (!role || POS_ROLE[p] === role) && rating(r) > rating(a) ? r : a), "-");
+  // A card's 5v5 tier: your own setting (My cards) first, then the list; "-" if neither has it.
+  const tier5 = (id, mine) => (mine && TIERS.includes(mine[id]) ? mine[id] : TIER_5V5[id] || "-");
   // How well FW, MF and DF fit a card in 5v5: Game8's position 1, another rated position POS5_OTHER, anything else 0. A
   // card the chart doesn't cover yet counts every rated position as 1.
   function pos5(c, id, mine) {
@@ -496,7 +510,7 @@ const ENGINE = (() => {
     const gw = groupWeights(opts.groupW);
     const k = (v, d) => (v == null || v === "" ? d : Math.min(MAX_K, Math.max(0, num(v))));
     const kPos = k(opts.kPos, POS_K), kLink = k(opts.kLink, LINK_K), kSkill = k(opts.kSkill, SKILL_K), kCap = k(opts.kCap, CAP_K);
-    const mine = opts.pick5 || {};
+    const mine = opts.pick5 || {}, mineTier = opts.tier5 || {};
     const capPin = opts.captain ? String(opts.captain) : "";
     const out = new Set((opts.out || []).map(String));
     const pool = data.owned.chars.filter(id => data.chars[id] && !out.has(id));
@@ -514,11 +528,12 @@ const ENGINE = (() => {
         const c = data.chars[id];
         const g = byGroup(c.sk);
         const own = rel(roleVal(g)).map(v => kSkill * v);
-        const fit = pos5(c, id, mine), set = mine[id];
-        const rank5 = ROLES.map(r => { const k = ratingAt(c, r); return k === "-" && set === r ? ratingAt(c) : k; });
+        const fit = pos5(c, id, mine), tier = tier5(id, mineTier);
+        // The tier counts in the roles the card is rated for (or the one you or Game8 put it in).
+        const rank5 = fit.map(f => (f > 0 ? tier : "-")), rate5 = rank5.map(tierRating);
         // r5: what a 5v5 search adds up per role, ratings first. cap: Shooting + Attacking skills, for the captain;
         // all: every skill, to break ties.
-        x = { id, g, own, nat: naturalRoles(c), fit, rank5, pick: pick5(id, mine), r5: ROLES.map((r, i) => RATE_FIRST * rating(rank5[i]) + kPos * fit[i] + own[i]), cap: attMax ? (g[0] + g[1]) / attMax : 0, all: g.reduce((a, b) => a + b, 0) };
+        x = { id, g, own, nat: naturalRoles(c), fit, tier, rank5, rate5, pick: pick5(id, mine), r5: ROLES.map((r, i) => RATE_FIRST * rate5[i] + kPos * fit[i] + own[i]), cap: attMax ? (g[0] + g[1]) / attMax : 0, all: g.reduce((a, b) => a + b, 0) };
         info.set(id, x);
       }
       return x;
@@ -530,7 +545,7 @@ const ENGINE = (() => {
   }
 
   const linksFor = (data, mode, pool) => Object.entries(data.ms || {}).filter(([, m]) => m.u === (mode === 10 ? 2 : 1) && (!pool || m.req.filter(r => pool.has(r)).length >= m.rc));
-  // A player in a slot: their rating there, then their points: Game8's position (5v5 only) and their own skills for that role.
+  // A player in a slot: their rating there (their tier in 5v5), then their points: Game8's position (5v5 only) and their own skills for that role.
   function rowsWith(P, ids, slots, five) {
     return slots.map((pos, i) => {
       const id = ids[i];
@@ -539,7 +554,7 @@ const ENGINE = (() => {
       const x = P.get(id), ri = ROLES.indexOf(role);
       const rank = five ? x.rank5[ri] : (P.data.chars[id].ap || {})[pos] || "-";
       const posPts = five ? P.kPos * x.fit[ri] : 0;
-      return { pos, role, id, rank, rating: rating(rank), natural: x.nat[ri], pick: x.pick, posPts, skill: x.own[ri], score: posPts + x.own[ri], att: x.cap };
+      return { pos, role, id, rank, rating: five ? x.rate5[ri] : rating(rank), tier: five ? x.tier : "", natural: x.nat[ri], pick: x.pick, posPts, skill: x.own[ri], score: posPts + x.own[ri], att: x.cap };
     });
   }
   // The link skills a line-up switches on, each valued for the role its card plays (the average role if it isn't on).
@@ -821,7 +836,7 @@ const ENGINE = (() => {
           const slots = [s1, s2].flatMap(s => s.n.flatMap((k, r) => new Array(k).fill(r)));
           const one = locks.filter((id, k) => locks.findIndex(y => person(y) === person(id)) === k);
           const ids = fillSlots(pool, person, 10, one, (id, k) => P.get(id).r5[slots[k]]);
-          if (ids.every(Boolean)) pairs.push({ ids, rated: ids.reduce((a, id, k) => a + rating(P.get(id).rank5[slots[k]]), 0) });
+          if (ids.every(Boolean)) pairs.push({ ids, rated: ids.reduce((a, id, k) => a + P.get(id).rate5[slots[k]], 0) });
         }));
         const most = Math.max(...pairs.map(x => x.rated));
         for (const x of pairs) if (x.rated === most) starts.push([x.ids.slice(0, 5), x.ids.slice(5)]);
@@ -907,7 +922,7 @@ const ENGINE = (() => {
     return { mode, ...best, locked, saved, poolSize: pool.length };
   }
 
-  return { VERSION: 5, STATS, REV, APT, ROLES, SHAPES5, FORMATIONS, POS_ROLE, POS_K, LINK_K, SKILL_K, CAP_K, G8_5V5, POS5_OTHER, RATE_FIRST, rating, ratingAt, pick5, pos5, GROUPS, GROUP_NAMES, GROUP_W, groupWeights, skillGroup, naturalRoles, statsAt, compact, compactAdvisors, merge, ownedExport, edit, team };
+  return { VERSION: 5, STATS, REV, APT, ROLES, SHAPES5, FORMATIONS, POS_ROLE, POS_K, LINK_K, SKILL_K, CAP_K, G8_5V5, POS5_OTHER, RATE_FIRST, rating, TIERS, TIER_5V5, tierRating, tier5, pick5, pos5, GROUPS, GROUP_NAMES, GROUP_W, groupWeights, skillGroup, naturalRoles, statsAt, compact, compactAdvisors, merge, ownedExport, edit, team };
 })();
 </script>
 
@@ -927,7 +942,7 @@ const ENGINE = (() => {
   if (!data || ![1, 2, 3].includes(data.v) || !(data.chars || data.adv)) data = null;
   const ready = () => !!(data && data.chars);
   // Settings from before the training squad was removed stay saved; the page just doesn't use them.
-  const prefs = Object.assign({ tab: "team", mode: 5, formation: "best", form5: "best", kLink: E.LINK_K, kSkill: E.SKILL_K, kTier: E.POS_K, pick5: {}, groupW: {}, gwPick: "FW", lock: { 5: [], 10: [] }, out: { 5: [], 10: [] }, teams5: 1, sameChar: false, kCap: E.CAP_K, captain: { 5: "", 10: "" }, onlyMine: false }, load(KEY_PREFS) || {});
+  const prefs = Object.assign({ tab: "team", mode: 5, formation: "best", form5: "best", kLink: E.LINK_K, kSkill: E.SKILL_K, kTier: E.POS_K, pick5: {}, tier5: {}, groupW: {}, gwPick: "FW", lock: { 5: [], 10: [] }, out: { 5: [], 10: [] }, teams5: 1, sameChar: false, kCap: E.CAP_K, captain: { 5: "", 10: "" }, onlyMine: false }, load(KEY_PREFS) || {});
   // The skill weights' defaults were lowered (0.1/0.2, then 0.05/0.1): move values still at an old default, keep your own.
   if ((prefs.kv || 0) < 3) { if ([0.1, 0.05].includes(prefs.kSkill)) prefs.kSkill = 0.025; if ([0.2, 0.1].includes(prefs.kLink)) prefs.kLink = 0.05; prefs.kv = 3; }
   // Skills now count by what they do instead of next to card stats, on a new scale (1 instead of 0.025 and 0.05).
@@ -936,7 +951,7 @@ const ENGINE = (() => {
   if (prefs.kv < 5) { if (prefs.kSkill === 1) prefs.kSkill = 0.1; if (prefs.kLink === 1) prefs.kLink = 0.1; if (prefs.kNat === 0.5) prefs.kNat = 0.05; delete prefs.kPos; prefs.kv = 5; }
   // Skills count 0.5 (against your best card's) since Game8's 5v5 position and the 10v10 rating lead.
   if (prefs.kv < 6) { if (prefs.kSkill === 0.1) prefs.kSkill = E.SKILL_K; if (prefs.kLink === 0.1) prefs.kLink = E.LINK_K; delete prefs.kNat; prefs.kv = 6; }
-  if (!prefs.pick5 || typeof prefs.pick5 !== "object" || Array.isArray(prefs.pick5)) prefs.pick5 = {};
+  for (const k of ["pick5", "tier5"]) if (!prefs[k] || typeof prefs[k] !== "object" || Array.isArray(prefs[k])) prefs[k] = {};
   for (const k of ["lock", "out"]) for (const m of [5, 10]) if (!Array.isArray(prefs[k][m])) prefs[k][m] = [];
   if (!prefs.captain || typeof prefs.captain !== "object") prefs.captain = { 5: "", 10: "" };
   const savePrefs = () => store(KEY_PREFS, prefs);
@@ -971,7 +986,7 @@ const ENGINE = (() => {
   // Team line-ups are slow to work out, so keep the last one per setting.
   const teamCache = new Map();
   // (The 5v5 position weight is saved as kTier, its name when it was part of the tier.)
-  const teamOpts = mode => ({ mode, formation: mode === 10 ? prefs.formation : prefs.form5, kLink: prefs.kLink, kSkill: prefs.kSkill, kPos: prefs.kTier, pick5: prefs.pick5, groupW: prefs.groupW, lock: prefs.lock[mode], out: prefs.out[mode], teams: mode === 5 ? prefs.teams5 : 1, sameChar: prefs.sameChar, kCap: prefs.kCap, captain: prefs.captain[mode] || "" });
+  const teamOpts = mode => ({ mode, formation: mode === 10 ? prefs.formation : prefs.form5, kLink: prefs.kLink, kSkill: prefs.kSkill, kPos: prefs.kTier, pick5: prefs.pick5, tier5: prefs.tier5, groupW: prefs.groupW, lock: prefs.lock[mode], out: prefs.out[mode], teams: mode === 5 ? prefs.teams5 : 1, sameChar: prefs.sameChar, kCap: prefs.kCap, captain: prefs.captain[mode] || "" });
   function teamFor(mode) {
     const opts = teamOpts(mode);
     const key = JSON.stringify(opts) + "|" + data.scraped + "|" + data.owned.chars.length;
@@ -1034,7 +1049,9 @@ const ENGINE = (() => {
         const c = data.chars[row.id];
         const rec = Object.entries(c.ap || {}).map(([p, k]) => `${p} ${k}`).join(", ");
         const g8 = row.pick === "-" ? "not on its 5v5 chart" : row.pick ? `lists it at ${row.pick}` : "position not set (set it in My cards)";
-        const meta = [`Rated ${row.rank === "-" ? "none" : row.rank} at ${row.pos} → ${row.rating}`, r.mode === 5 ? `Game8 ${g8} → +${pts(row.posPts)}` : "", rec ? `all ratings: ${rec}` : ""].filter(Boolean).join(" · ");
+        const rated = r.mode === 10 ? `Rated ${row.rank === "-" ? "none" : row.rank} at ${row.pos}`
+          : row.tier === "-" ? "Not on the 5v5 tier list (set its tier in My cards)" : `5v5 tier ${row.tier}${row.rank === "-" ? `, but not rated for ${row.pos}` : ""}`;
+        const meta = [`${rated} → ${row.rating}`, r.mode === 5 ? `Game8 ${g8} → +${pts(row.posPts)}` : "", rec ? `positions: ${rec}` : ""].filter(Boolean).join(" · ");
         const groups = E.GROUPS.map(g => [g, (c.sk || []).filter(x => (E.GROUPS.includes(x[2]) ? x[2] : "GE") === g)]).filter(([, l]) => l.length);
         const sk = groups.length ? `Own skills +${pts(row.skill)}: ` + groups.map(([g, l]) => `${E.GROUP_NAMES[g]}: ${l.map(x => x[0]).join(", ")}`).join(" · ") : "No own skills in the file.";
         const bk = row.backup ? `Backup: ${cname(row.backup.id)} (${lossText(row.backup)})` : "No backup in your cards.";
@@ -1047,7 +1064,7 @@ const ENGINE = (() => {
       };
       const shapeOf = t => esc(r.mode === 10 ? t.formation : shapeName(t.formation || "0-0-0"));
       // The ratings in a team, best first ("3 S, 7 A"), and what the points are made of.
-      const mix = t => ["S", "A", "B", "C", "-"].map(k => [k, t.rows.filter(x => x.id && x.rank === k).length]).filter(([, n]) => n).map(([k, n]) => `${n} ${k === "-" ? "unrated" : k}`).join(", ");
+      const mix = t => (r.mode === 5 ? E.TIERS : ["S", "A", "B", "C", "-"]).map(k => [k, t.rows.filter(x => x.id && x.rank === k).length]).filter(([, n]) => n).map(([k, n]) => `${n} ${k === "-" ? (r.mode === 5 ? "not listed" : "unrated") : k}`).join(", ");
       const split = t => `Then ${pts(t.total)} points for everything else: ${r.mode === 5 ? `Game8 position ${pts(t.posPts || 0)} · ` : ""}own skills ${pts(t.skillPts || 0)} · links ${pts(t.linkPts || 0)} · captain ${pts(t.capPts || 0)}.`;
       const capNote = t => { const c = t.rows.find(x => x.captain); return c ? `<p class="small"><b>Captain:</b> ${esc(cname(c.id))}. ${r.mode === 5 ? "Put them in the leftmost slot." : "Set them as captain."}</p>` : ""; };
       const linksHtml = t => {
@@ -1098,12 +1115,13 @@ const ENGINE = (() => {
     }
     return { owned, known, max: c.max || 150, lines };
   }
-  // A character's 5v5 position on Game8's chart, which you can change (saved with your settings).
+  // A character's tier and position in 5v5, which you can change (saved with your settings).
   function pick5Html(id) {
-    const chart = E.G8_5V5[id] || "", mine = prefs.pick5[id] || "";
-    const opt = (v, t) => `<option value="${v}"${mine === v ? " selected" : ""}>${t}</option>`;
-    return `<div class="p5"><label for="p5-${esc(id)}">5v5 position (Game8)</label> <select id="p5-${esc(id)}" data-p5="${esc(id)}">`
-      + opt("", `Chart: ${chart === "-" ? "not on it" : chart || "unknown"}`) + opt("FW", "FW") + opt("MF", "MF") + opt("DF", "DF") + opt("-", "Not on the chart") + `</select></div>`;
+    const sel = (key, label, listed, opts) => `<div class="p5"><label for="${key}-${esc(id)}">${label}</label> <select id="${key}-${esc(id)}" data-set5="${key}" data-id="${esc(id)}">`
+      + [["", listed], ...opts].map(([v, t]) => `<option value="${v}"${(prefs[key][id] || "") === v ? " selected" : ""}>${t}</option>`).join("") + `</select></div>`;
+    const chart = E.G8_5V5[id] || "", tier = E.TIER_5V5[id];
+    return sel("tier5", "5v5 tier", `List: ${tier || "not on it"}`, E.TIERS.map(t => [t, t === "-" ? "Not listed" : t]))
+      + sel("pick5", "5v5 position (Game8)", `Chart: ${chart === "-" ? "not on it" : chart || "unknown"}`, [["FW", "FW"], ["MF", "MF"], ["DF", "DF"], ["-", "Not on the chart"]]);
   }
   function cardRow(id) {
     const x = cardInfo(id);
@@ -1199,9 +1217,10 @@ const ENGINE = (() => {
     const t = e.target;
     if (t.dataset.own) editCard(t.dataset.own, { own: t.checked });
     else if (t.dataset.lv) { const n = Math.round(Number(t.value)); if (n >= 1) editCard(t.dataset.lv, { level: n }); }
-    else if (t.dataset.p5) {
-      if (t.value) prefs.pick5 = { ...prefs.pick5, [t.dataset.p5]: t.value };
-      else { prefs.pick5 = { ...prefs.pick5 }; delete prefs.pick5[t.dataset.p5]; }
+    else if (t.dataset.set5) {
+      const k = t.dataset.set5, id = t.dataset.id;
+      prefs[k] = { ...prefs[k] };
+      if (t.value) prefs[k][id] = t.value; else delete prefs[k][id];
       savePrefs(); teamCache.clear();
     }
   });

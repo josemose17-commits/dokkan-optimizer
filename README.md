@@ -6,12 +6,15 @@ An unofficial, phone-first team builder for Blue Lock Project: World Champion: t
 
 1. Load your bluelockdb cards file (`.json`) under **Your cards**. It is read on your device and saved in that browser only; nothing is uploaded, and no bluelockdb data is in this repository.
 2. **Teams:** pick 5v5 or 10v10. For 5v5 you can ask for 1 or 2 teams (2 teams share no card, and no character unless you allow it). 5v5 picks its own shape from your cards (at least one FW, one MF and one DF, as the game requires), or you choose one; 10v10 picks a formation, or you choose one. Each player shows their rating there, what adds their points and a backup. Lock a card to keep it in, leave one out, or pick the captain yourself. Your saved bluelockdb teams are compared too.
-3. **My cards:** tick the characters you own, and set any card's 5v5 position. Changes save in this browser, so the file is only needed once, or for cards added to the game later. If you load a newer file, your changes here are kept, and a file with only a few cards (say, new releases) is added to what's saved. Levels are for your own record; they don't change the teams.
+3. **My cards:** tick the characters you own, and set any card's 5v5 tier or position. Changes save in this browser, so the file is only needed once, or for cards added to the game later. If you load a newer file, your changes here are kept, and a file with only a few cards (say, new releases) is added to what's saved. Levels are for your own record; they don't change the teams.
 4. **Export what I own** (under Your cards) saves a `.json` file with what you own and your levels, in the same shape as a bluelockdb export's `owned` part plus a readable list. Loading it later (after the cards file, on any device) puts them back. Support cards and advisors you had saved are kept and exported, though the teams don't use them.
 
 ## How it scores
 
-**Ratings come first, always.** Each player counts their rating where they play: S 7, A 6, B 5, C 3, none 0 (in proportion to bluelockdb's multipliers S ×1.2, A ×1.1, B ×1, C ×0.8, none ×0.5). The line-up with the highest total wins. In 10v10 it's the rating at that exact position; in 5v5, the card's best rating at a position of its role (the game's Help says ratings don't apply in 5v5; using them as a sign of strength is the owner's choice).
+**Ratings come first, always.** The line-up with the highest total rating wins.
+
+- **5v5:** each card's tier on a 5v5 tier list the owner supplied (a screenshot from 2026-12-25 whose source isn't named, matched to the game's card IDs by title, type and art): SSS 4, SS 3, S+ 2, S 1, not listed 0. The advisors on that list are left out, as they don't play. A tier counts in the roles the card is rated for, or the one Game8 or you put it in. Any card's tier can be changed in My cards.
+- **10v10:** each card's rating at that exact position: S 7, A 6, B 5, C 3, none 0 (in proportion to bluelockdb's multipliers S ×1.2, A ×1.1, B ×1, C ×0.8, none ×0.5).
 
 **Everything else decides between line-ups with the same team rating**, in points:
 
@@ -31,7 +34,7 @@ These weights are estimates, adjustable on the page. 5v5 checks every line-up an
 node --test
 ```
 
-`tests/engine.test.mjs` uses a small made-up fixture shaped like an export. It checks that the export is compacted with owned cards and levels, that what you own exports and loads back, that your on-page changes survive a newer file, that skills are sorted by what they do (the opponent's side included), and that the team builder puts ratings first whatever the weights, uses the rating for the role or position played, follows Game8's 5v5 position (your own setting first), counts own and link skills by kind and position, ignores card stats, fills both modes with different characters, keeps locked and left-out cards, finds backups, picks the captain, and builds two 5v5 teams with no shared card or character.
+`tests/engine.test.mjs` uses a small made-up fixture shaped like an export. It checks that the export is compacted with owned cards and levels, that what you own exports and loads back, that your on-page changes survive a newer file, that skills are sorted by what they do (the opponent's side included), and that the team builder puts ratings first whatever the weights, rates 5v5 by the tier list (your own setting first) and 10v10 by the position played, follows Game8's 5v5 position (your own setting first), counts own and link skills by kind and position, ignores card stats, fills both modes with different characters, keeps locked and left-out cards, finds backups, picks the captain, and builds two 5v5 teams with no shared card or character.
 
 ## History
 
