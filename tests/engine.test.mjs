@@ -469,3 +469,32 @@ test("after ratings, Game8's 5v5 position counts, and you can change it", () => 
   for (const x of r.rows) { assert.equal(x.pick, mine[x.id]); assert.equal(x.role, x.pick); assert.equal(x.posPts, E.POS_K); }
   assert.ok(E.team(d, { mode: 5, kPos: 0, pick5: mine }).rows.every(x => x.posPts === 0));
 });
+
+test("every team gets the strategy that suits its stats and skills, without changing who plays", () => {
+  assert.deepEqual([...E.STRATEGIES.map(x => x.name)], ["Shoot Aggressively From Range", "Dribble Breakthrough", "Pass Priority"]);
+  // Everyone has the same skill and leans to the same stats: the strategy follows.
+  const make = (desc, stats) => { const f = even(teamFixture()); for (const c of Object.values(f.characters)) { c.signatureSkills = [sk(desc, 1)]; c.matchSkills = []; } for (const id of [1, 2, 3, 4, 5]) if (stats) Object.assign(f.characters[id].card.stats, stats); return E.compact(f); };
+  const top = (desc, stats, mode = 5) => E.team(make(desc, stats), { mode, lock: ["1", "2", "3", "4", "5"] }).strategy[0].id;
+  for (const mode of [5, 10]) {
+    assert.equal(top(SHOT, null, mode), "shoot");
+    assert.equal(top(RUN, null, mode), "dribble");
+    assert.equal(top(PASS, null, mode), "pass");
+  }
+  // No skills of those kinds: the stats decide.
+  assert.equal(top(BLOCK, { kickPower: 3e9 }), "shoot");
+  assert.equal(top(BLOCK, { speed: 2e9, physical: 2e9 }), "dribble");
+  assert.equal(top(BLOCK, { technical: 2e9, intelligence: 2e9 }), "pass");
+  // Shares add up to 1, best first, for one team, two teams and saved teams.
+  const f = teamFixture();
+  const d = E.compact(f);
+  const r = E.team(d, { mode: 5 });
+  assert.equal(r.strategy.length, 3);
+  assert.ok(Math.abs(r.strategy.reduce((a, x) => a + x.fit, 0) - 1) < 1e-9);
+  assert.ok(r.strategy[0].fit >= r.strategy[1].fit && r.strategy[1].fit >= r.strategy[2].fit);
+  assert.ok(r.strategy.every(x => x.led.every(id => r.ids.includes(id))));
+  assert.equal(r.saved[0].strategy.length, 3);
+  assert.ok("strategy" in E.team(d, { mode: 5, teams: 2 }).second);
+  // Different stats change the strategy, not the line-up.
+  for (const id of [2, 3, 4]) f.characters[id].card.stats.kickPower = 3e9;
+  assert.deepEqual([...E.team(E.compact(f), { mode: 5 }).ids], [...r.ids]);
+});

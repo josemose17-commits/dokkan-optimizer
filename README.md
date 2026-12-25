@@ -22,7 +22,9 @@ An unofficial, phone-first team builder for Blue Lock Project: World Champion: t
 - **Skills:** each own and active link skill adds strength × trigger chance, sorted by its description into Shooting, Attacking, Passing, Defending, Second ball or General (the areas of bluelockdb's match-mechanics guide; the group matches one of bluelockdb's own effect tags for 209 of 212 link skills) and weighted by how much that kind counts at the position (the game's Help: forwards attack more, defenders defend more, midfielders both), against the most any of your cards' own skills score (up to 5 points each).
 - **Captain:** the player who isn't a DF with the strongest Shooting and Attacking skills (up to 3 points).
 
-These weights are estimates, adjustable on the page. 5v5 checks every line-up and shape. 10v10 starts from the highest-rated line-up for each formation (an exact assignment) and improves the points with repeated swap searches.
+**Team strategy:** every line-up (both 5v5 teams, 10v10 and your saved teams) gets one of the game's three strategies, as BoostRoom's team-building guide lists them: Shoot Aggressively From Range (Kick Power), Dribble Breakthrough (Speed, Physical) or Pass Priority (Technical, Intelligence). Half of the fit is the players' stats, half their Shooting, Attacking and Passing skills (an estimate). It doesn't change who plays.
+
+The weights above are estimates, adjustable on the page. 5v5 checks every line-up and shape. 10v10 starts from the highest-rated line-up for each formation (an exact assignment) and improves the points with repeated swap searches.
 
 ## Saved data
 
@@ -34,7 +36,7 @@ These weights are estimates, adjustable on the page. 5v5 checks every line-up an
 node --test
 ```
 
-`tests/engine.test.mjs` uses a small made-up fixture shaped like an export. It checks that the export is compacted with owned cards and levels, that what you own exports and loads back, that your on-page changes survive a newer file, that skills are sorted by what they do (the opponent's side included), and that the team builder puts ratings first whatever the weights, rates 5v5 by the tier list (your own setting first) and 10v10 by the position played, follows Game8's 5v5 position (your own setting first), counts own and link skills by kind and position, ignores card stats, fills both modes with different characters, keeps locked and left-out cards, finds backups, picks the captain, and builds two 5v5 teams with no shared card or character.
+`tests/engine.test.mjs` uses a small made-up fixture shaped like an export. It checks that the export is compacted with owned cards and levels, that what you own exports and loads back, that your on-page changes survive a newer file, that skills are sorted by what they do (the opponent's side included), and that the team builder puts ratings first whatever the weights, rates 5v5 by the tier list (your own setting first) and 10v10 by the position played, follows Game8's 5v5 position (your own setting first), counts own and link skills by kind and position, ignores card stats, fills both modes with different characters, keeps locked and left-out cards, finds backups, picks the captain, picks the team strategy from stats and skills without changing the line-up, and builds two 5v5 teams with no shared card or character.
 
 ## History
 
