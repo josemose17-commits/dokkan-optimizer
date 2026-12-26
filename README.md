@@ -20,7 +20,7 @@ An unofficial, phone-first team builder for Blue Lock Project: World Champion: t
 
 - **Game8's 5v5 position** (5v5 only): 10 where Game8's chart of recommended characters for each position in 5v5 lists the card (read from a screenshot on 2026-12-19 and matched to the game's card IDs by art, type and rarity, each match checked against the card's rated positions), 4 in another rated position (an estimate). Cards the chart doesn't cover count 10 in every rated position until you set them in My cards.
 - **Skills:** each own and active link skill adds strength × trigger chance, sorted by its description into Shooting, Attacking, Passing, Defending, Second ball or General (the areas of bluelockdb's match-mechanics guide; the group matches one of bluelockdb's own effect tags for 209 of 212 link skills) and weighted by how much that kind counts at the position (the game's Help: forwards attack more, defenders defend more, midfielders both), against the most any of your cards' own skills score (up to 5 points each).
-- **Captain:** the player who isn't a DF with the strongest Shooting and Attacking skills (up to 3 points).
+- **Captain:** a Physical, Technical or Speed type (the owner's rule): of those, the player who isn't a DF with the strongest Shooting and Attacking skills (up to 3 points).
 
 **Team strategy:** every line-up gets a recommended strategy (both 5v5 teams, 10v10 and your saved teams). It doesn't change who plays, and how well each one fits is an estimate.
 

@@ -77,6 +77,7 @@ function teamFixture() {
   set("6", st(300e6, 300e6, 300e6, 300e6, 300e6), [["RSB", "A"], ["CB", "B"]], [sk(BUFF, 0.3)]);
   set("7", st(300e6, 650e6, 300e6, 300e6, 650e6), [["LSB", "A"], ["LMF", "B"]], [sk(LOOSE, 0.6)]);
   set("8", st(9e9, 9e9, 18e9, 9e9, 9e9), [["OMF", "S"], ["CF", "A"]], [sk(RUN, 0.5), sk(BUFF, 0.4)]);
+  ["Stamina", "Physical", "Speed", "Kick Power", "Technical", "Physical", "Intelligence", "Technical"].forEach((t, i) => { f.characters[i + 1].elementName = t; });
   f.owned["blpwcdb-owned-cards"] = [1, 2, 3, 4, 5, 6, 7, 8];
   f.owned["blpwcdb-5v5-saved-teams"] = [{ name: "Mine", data: [{ cardId: 1 }, { cardId: 6 }, null, { cardId: 7 }, { cardId: 5 }] }, null];
   return f;
@@ -302,7 +303,7 @@ test("a file with only a few cards adds them, on the same scale, without droppin
   assert.ok(E.team(m, { mode: 5 }).rows.length === 5);
 });
 
-test("the captain has the best attacking skills of the players who aren't a DF, goes first, and can be picked", () => {
+test("the captain is a Physical, Technical or Speed type with the best attacking skills who isn't a DF, goes first, and can be picked", () => {
   const d = E.compact(teamFixture());
   const r = E.team(d, { mode: 5, kLink: 0 });
   const cap = r.rows.filter(x => x.captain);
@@ -310,10 +311,29 @@ test("the captain has the best attacking skills of the players who aren't a DF, 
   assert.equal(r.rows[0].captain, true, "captain is listed first (leftmost)");
   assert.notEqual(cap[0].role, "DF");
   assert.equal(r.captain, cap[0].id);
-  // Attacking skills decide (against your best attacker = 1).
+  assert.ok(E.CAP_TYPES.includes(cap[0].type));
+  // Attacking skills decide (against your best attacker who can be captain = 1).
   for (const x of r.rows) if (x.role !== "DF") assert.ok(cap[0].att >= x.att - 1e-12);
   assert.ok(Math.abs(r.capPts - E.CAP_K * cap[0].att) < 1e-9);
-  assert.equal(E.team(d, { mode: 5, ...SK_ONLY }).captain, "4");
+  // Card 4 has the best attacking skills, but a Kick Power type can't be captain. As a Speed type it is.
+  assert.equal(r.rows.some(x => x.id === "4" && x.role !== "DF"), true);
+  assert.notEqual(r.captain, "4");
+  assert.notEqual(E.team(d, { mode: 5, ...SK_ONLY }).captain, "4");
+  const f4 = teamFixture(); f4.characters[4].elementName = "Speed";
+  assert.equal(E.team(E.compact(f4), { mode: 5, ...SK_ONLY }).captain, "4");
+  // Your own pick wins over the rule, but gives no points for a wrong type.
+  const own4 = E.team(d, { mode: 5, captain: "4" });
+  assert.equal(own4.captain, "4");
+  assert.equal(own4.capPts, 0);
+  // Nobody has the right type: there's still a captain who isn't a DF, for no points.
+  const fk = teamFixture(); for (const c of Object.values(fk.characters)) c.elementName = "Kick Power";
+  const k = E.team(E.compact(fk), { mode: 5 });
+  assert.equal(k.rows[0].captain, true);
+  assert.notEqual(k.rows[0].role, "DF");
+  assert.equal(k.capPts, 0);
+  // A card saved without its type goes by its highest stat.
+  assert.equal(E.typeOf({ el: "", st: [1, 2, 3, 9, 4, 5] }), "Technical");
+  assert.equal(E.typeOf({ st: [5, 5, 5, 5, 5, 5] }), "");
   // Picking a captain yourself.
   const other = r.rows.find(x => !x.captain).id;
   const p = E.team(d, { mode: 5, kLink: 0, captain: other, lock: [other] });
