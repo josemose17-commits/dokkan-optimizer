@@ -160,7 +160,7 @@ footer{color:var(--muted);font-size:.9rem;padding:4px 2px}
       <li><b>Then Game8's 5v5 position:</b> 10 points if the card plays where Game8's chart of recommended characters for each position in 5v5 lists it (<a href="https://game8.jp/bluelockpwc/511452">Game8's position guide</a>, read on 2026-12-19), 4 in another position it's rated for (an estimate), 0 anywhere else. Each card on the chart was matched by its art, type and rarity, and every match was checked against the card's rated positions in your file. A card the chart doesn't cover yet (newer cards, and a few that couldn't be matched for sure) counts 10 in every position it's rated for until you set it in My cards, where you can also change any card's position.</li>
       <li><b>Then skills, by what they do:</b> each card's own match skills, and every link skill its cards switch on (5v5 links in 5v5, 10v10 links in 10v10), count their strength times their chance to trigger, as bluelockdb rates them. Each skill is sorted by its description into Shooting (shot success, shot rate, shot range, the long-range penalty, or lowering the other team's Shot Block), Attacking (attack and breakthrough success, dribbling speed and distance), Passing (pass success, crosses, pass reach and being the pass target, or lowering the other team's Interception), Defending (Shot Block, Interception, Ball Ravenous, Attack Stop, or lowering the other side's shots and attacks), Second ball, or General (plain stat boosts and anything else). The first effect a description names decides. These are the areas bluelockdb's match-mechanics guide covers. Checked against the effect tags bluelockdb gives each link skill, the group matches one of a skill's tags for 209 of 212.</li>
       <li><b>Kinds of skill by position:</b> the game's Help (Edit Team) says forwards take part in attacks more, defenders in defence more, and midfielders in both. So by default Shooting and Attacking count 1 at FW and 0.25 at DF, Defending 1 at DF and 0.25 at FW, Passing 1 at MF, Second ball 0.5–0.75 and General 0.5 everywhere (estimates; change them under What each kind of skill counts). A link skill counts for the position of the card it belongs to. Own skills are scored against the most any of your cards' own skills score in any position (= 10 points × the skill weight, 0.5 by default), and each link skill on the same scale × the link weight (0.5), so a link skill counts as much as an own skill of the same strength (estimates).</li>
-      <li><b>Captain:</b> the leftmost player is the captain and starts with the ball at kickoff and on restarts; being captain gives no stat bonus (<a href="https://gamerch.com/bluelockpwc/630508">Gamerch</a>, <a href="https://boostroom.com/blog/blue-lock-pwc-team-building-guide-best-lineups-roles-and-synergies">BoostRoom</a>). The guides say to pick an FW or MF, since a DF captain often wastes the attack. So the builder makes the player who isn't playing DF with the strongest Shooting and Attacking skills (against your best = 10 points) the captain, and counts it × the captain weight (0.3, an estimate). You can pick the captain yourself. 10v10 is assumed to work the same way. A saved bluelockdb team's first card is its captain.</li>
+      <li><b>Captain:</b> the leftmost player is the captain and starts with the ball at kickoff and on restarts; being captain gives no stat bonus (<a href="https://gamerch.com/bluelockpwc/630508">Gamerch</a>, <a href="https://boostroom.com/blog/blue-lock-pwc-team-building-guide-best-lineups-roles-and-synergies">BoostRoom</a>). The guides say to pick an FW or MF, since a DF captain often wastes the attack. The captain has to be a Physical, Technical or Speed type (the site owner's rule). Of those, the builder picks the player who isn't playing DF with the strongest Shooting and Attacking skills (against your best captain = 10 points), and counts it × the captain weight (0.3, an estimate). You can pick the captain yourself. 10v10 is assumed to work the same way. A saved bluelockdb team's first card is its captain.</li>
       <li><b>Team strategy in 5v5:</b> the game lets you pick one of three (<a href="https://boostroom.com/blog/blue-lock-pwc-team-building-guide-best-lineups-roles-and-synergies">BoostRoom</a>): Shoot Aggressively From Range suits high Kick Power and strong forwards, Dribble Breakthrough suits Speed and Physical, and Pass Priority suits Technical and Intelligence in a midfield-heavy team. <a href="https://gamerch.com/bluelockpwc/630508">Gamerch</a> sorts players by the same three. The builder picks the strategy for the finished line-up, so it never changes who plays. Half of the fit is stats: how much of each player's stats go to the strategy's, against the average card in your file. Half is skills: how much of the team's Shooting, Attacking and Passing skills, active link skills included, are the strategy's kind (Shooting, Attacking or Passing). Both count more in the positions where that kind of skill counts more. The guides don't say what each strategy changes in a match, so the fit is an estimate. It uses the cards' own stats, so if you trained your players differently, go with the strategy that suits their highest trained stats.</li>
       <li><b>Team strategy in 10v10:</b> 10v10 has its own five strategies, worded here as on the game's Select Strategy screen. No guide we found says what suits each, so the fit is an estimate from what each one says it does. It averages three things, each against an average team (= 100): the players' stats, their match skills, and how many positions the formation gives it. Shooting from a distance looks at Kick Power, Shooting skills and forwards. Passing looks at Technical, Intelligence, Passing skills and midfielders. Long passes look at Speed, Kick Power and Shooting skills up front, with Technical and Passing skills behind. Central Attacks look at Physical, Technical, Kick Power and all three kinds of skill at CF, OMF and DMF; Side Attacks at Speed, Technical and the same skills at the wing, side midfield and side back positions. As in 5v5, it never changes who plays and uses the cards' own stats.</li>
       <li><b>5v5 shape:</b> no fixed slots. "Best for my cards" tries every split with at least one FW, one MF and one DF (the game's Help, Edit Team) and keeps the best; you can also pick one.</li>
@@ -426,9 +426,17 @@ const ENGINE = (() => {
   // In 5v5, Game8's position counts 1; another position the card is rated for counts POS5_OTHER (an estimate).
   const POS5_OTHER = 0.4;
   // The captain (the leftmost player) starts with the ball at kickoff and on restarts; being captain gives no stat bonus
-  // (Gamerch, BoostRoom guides). So the captain is the player who isn't a DF with the strongest Shooting and Attacking
-  // skills (against your best = 1); that × CAP_K counts.
+  // (Gamerch, BoostRoom guides). The captain has to be a Physical, Technical or Speed type (the owner's rule, 2026-12-26):
+  // of those, the player who isn't a DF with the strongest Shooting and Attacking skills (against your best = 1); that × CAP_K counts.
   const CAP_K = 0.3;
+  const CAP_TYPES = ["Physical", "Technical", "Speed"];
+  // A card's type (the icon on it). If the saved data doesn't say, its single highest stat.
+  function typeOf(c) {
+    if (STATS.includes(c.el)) return c.el;
+    const st = c.st || [], max = Math.max(0, ...st);
+    return max && st.filter(v => v === max).length === 1 ? STATS[st.indexOf(max)] : "";
+  }
+  const canCaptain = c => CAP_TYPES.includes(typeOf(c));
   const skillValue = sk => (sk || []).reduce((a, x) => a + num(x.magnitudeScore) * Math.min(1, num(x.invokeRate) / 10000), 0);
   const skillList = list => (list || []).map(x => [String(x.name || ""), +skillValue([x]).toFixed(4), skillGroup(x.description)]);
 
@@ -521,9 +529,9 @@ const ENGINE = (() => {
     const owned = data.owned.chars.filter(id => data.chars[id]);
     const roleVal = g => ROLES.map(r => gw[r].reduce((a, w, i) => a + w * g[i], 0));
     // Skills against the most any of your cards' own skills score in any role (= 1), so a role's weights still compare
-    // with the others'; attacking skills against your best attacker.
+    // with the others'; attacking skills against your best attacker who can be captain.
     let skMax = 0, attMax = 0;
-    for (const id of owned) { const g = byGroup(data.chars[id].sk); skMax = Math.max(skMax, ...roleVal(g)); attMax = Math.max(attMax, g[0] + g[1]); }
+    for (const id of owned) { const g = byGroup(data.chars[id].sk); skMax = Math.max(skMax, ...roleVal(g)); if (canCaptain(data.chars[id])) attMax = Math.max(attMax, g[0] + g[1]); }
     const rel = v => v.map(x => (skMax ? x / skMax : 0));
     const info = new Map();
     const get = id => {
@@ -535,9 +543,9 @@ const ENGINE = (() => {
         const fit = pos5(c, id, mine), tier = tier5(id, mineTier);
         // The tier counts in the roles the card is rated for (or the one you or Game8 put it in).
         const rank5 = fit.map(f => (f > 0 ? tier : "-")), rate5 = rank5.map(tierRating);
-        // r5: what a 5v5 search adds up per role, ratings first. cap: Shooting + Attacking skills, for the captain;
+        // r5: what a 5v5 search adds up per role, ratings first. cap: Shooting + Attacking skills, for the captain (0 for a type that can't be one);
         // all: every skill, to break ties.
-        x = { id, g, own, nat: naturalRoles(c), fit, tier, rank5, rate5, pick: pick5(id, mine), r5: ROLES.map((r, i) => RATE_FIRST * rate5[i] + kPos * fit[i] + own[i]), cap: attMax ? (g[0] + g[1]) / attMax : 0, all: g.reduce((a, b) => a + b, 0) };
+        x = { id, g, own, nat: naturalRoles(c), fit, tier, rank5, rate5, pick: pick5(id, mine), r5: ROLES.map((r, i) => RATE_FIRST * rate5[i] + kPos * fit[i] + own[i]), type: typeOf(c), capOk: canCaptain(c), cap: attMax && canCaptain(c) ? (g[0] + g[1]) / attMax : 0, all: g.reduce((a, b) => a + b, 0) };
         info.set(id, x);
       }
       return x;
@@ -558,7 +566,7 @@ const ENGINE = (() => {
       const x = P.get(id), ri = ROLES.indexOf(role);
       const rank = five ? x.rank5[ri] : (P.data.chars[id].ap || {})[pos] || "-";
       const posPts = five ? P.kPos * x.fit[ri] : 0;
-      return { pos, role, id, rank, rating: five ? x.rate5[ri] : rating(rank), tier: five ? x.tier : "", natural: x.nat[ri], pick: x.pick, posPts, skill: x.own[ri], score: posPts + x.own[ri], att: x.cap };
+      return { pos, role, id, rank, rating: five ? x.rate5[ri] : rating(rank), tier: five ? x.tier : "", natural: x.nat[ri], pick: x.pick, posPts, skill: x.own[ri], score: posPts + x.own[ri], att: x.cap, type: x.type, capOk: x.capOk };
     });
   }
   // The link skills a line-up switches on, each valued for the role its card plays (the average role if it isn't on).
@@ -574,21 +582,26 @@ const ENGINE = (() => {
     }
     return out;
   }
-  // The captain: the card you picked if it's in the team, else the one not playing DF with the best attacking skills.
+  // The captain: the card you picked if it's in the team, else the Physical, Technical or Speed type with the best attacking
+  // skills who isn't playing DF. Without one, such a type at DF, then any other type who isn't.
   function captainOf(P, rows, pin) {
     const cand = rows.filter(r => r.id);
     const mine = pin && cand.find(r => r.id === pin);
     if (mine) return mine;
+    const rank = r => (r.capOk ? (r.role === "DF" ? 1 : 2) : r.role === "DF" ? -1 : 0);
     let best = null;
-    const better = (a, b) => a.cap > b.cap + 1e-12 || (a.cap > b.cap - 1e-12 && a.all > b.all);
-    for (const r of cand) if (r.role !== "DF" && (!best || better(P.get(r.id), P.get(best.id)))) best = r;
+    const better = (r, q) => {
+      const a = P.get(r.id), b = P.get(q.id), d = rank(r) - rank(q);
+      return d ? d > 0 : a.cap > b.cap + 1e-12 || (a.cap > b.cap - 1e-12 && a.all > b.all);
+    };
+    for (const r of cand) if (rank(r) >= 0 && (!best || better(r, best))) best = r;
     return best;
   }
   function evalTeam(P, ids, slots, five, rel, pin) {
     const rows = rowsWith(P, ids, slots, five);
     const links = linksOn(P, rows, rel);
-    const cap = captainOf(P, rows, pin === undefined ? P.capPin : pin);
-    const capPts = cap ? P.kCap * P.get(cap.id).cap : 0;
+    const pinned = pin === undefined ? P.capPin : pin, cap = captainOf(P, rows, pinned);
+    const capPts = cap && (cap.role !== "DF" || cap.id === pinned) ? P.kCap * P.get(cap.id).cap : 0;
     if (cap) cap.captain = true;
     const sum = f => rows.reduce((a, r) => a + r[f], 0);
     const linkPts = links.reduce((a, l) => a + l.score, 0);
@@ -1020,7 +1033,7 @@ const ENGINE = (() => {
     return { mode, ...best, locked, saved, poolSize: pool.length };
   }
 
-  return { VERSION: 5, STATS, REV, APT, ROLES, SHAPES5, FORMATIONS, POS_ROLE, POS_K, LINK_K, SKILL_K, CAP_K, G8_5V5, POS5_OTHER, RATE_FIRST, rating, TIERS, TIER_5V5, tierRating, tier5, pick5, pos5, GROUPS, GROUP_NAMES, GROUP_W, STRATEGIES, STRATEGIES10, groupWeights, skillGroup, naturalRoles, statsAt, compact, compactAdvisors, merge, ownedExport, edit, team };
+  return { VERSION: 5, STATS, REV, APT, ROLES, SHAPES5, FORMATIONS, POS_ROLE, POS_K, LINK_K, SKILL_K, CAP_K, CAP_TYPES, typeOf, G8_5V5, POS5_OTHER, RATE_FIRST, rating, TIERS, TIER_5V5, tierRating, tier5, pick5, pos5, GROUPS, GROUP_NAMES, GROUP_W, STRATEGIES, STRATEGIES10, groupWeights, skillGroup, naturalRoles, statsAt, compact, compactAdvisors, merge, ownedExport, edit, team };
 })();
 </script>
 
@@ -1155,7 +1168,7 @@ const ENGINE = (() => {
         const bk = row.backup ? `Backup: ${cname(row.backup.id)} (${lossText(row.backup)})` : "No backup in your cards.";
         const locked = prefs.lock[m].includes(row.id);
         const pinned = prefs.captain[m] === row.id;
-        const capLine = row.captain ? `Captain${pinned ? " (your pick)" : ""}: starts with the ball at kickoff and on restarts. Shooting and Attacking skills ${Math.round((row.att || 0) * 100)}/100 of your best → +${pts((t0(row) || r).capPts || 0)}${row.role === "DF" ? " · a DF captain often wastes the attack" : ""}` : "";
+        const capLine = row.captain ? `Captain${pinned ? " (your pick)" : ""}: starts with the ball at kickoff and on restarts. ${row.capOk ? `${row.type} type, Shooting and Attacking skills ${Math.round((row.att || 0) * 100)}/100 of your best captain → +${pts((t0(row) || r).capPts || 0)}` : `Not a Physical, Technical or Speed type${pinned ? "" : " (this team has none)"}, so no captain points`}${row.role === "DF" ? " · a DF captain often wastes the attack" : ""}` : "";
         return `<div class="pick"><div class="ph"><b><span class="pos">${esc(row.pos)}</span> ${esc(cname(row.id))}${row.captain ? `<span class="cap" title="Captain">C</span>` : ""}</b><span class="pts">${row.rank === "-" ? "–" : esc(row.rank)}</span></div>`
           + `<div class="muted small">${esc(meta)}</div>` + (capLine ? `<div class="small">${esc(capLine)}</div>` : "") + `<div class="muted small">${esc(sk)}</div>` + `<div class="muted small">${esc(bk)}</div>`
           + `<div class="acts"><button type="button" data-lock="${esc(row.id)}" aria-pressed="${locked}">${locked ? "Locked" : "Lock"}</button><button type="button" data-cap="${esc(row.id)}" aria-pressed="${pinned}">${pinned ? "Captain (yours)" : "Make captain"}</button><button type="button" data-out="${esc(row.id)}">Leave out</button></div></div>`;
@@ -1164,7 +1177,7 @@ const ENGINE = (() => {
       // The ratings in a team, best first ("3 S, 7 A"), and what the points are made of.
       const mix = t => (r.mode === 5 ? E.TIERS : ["S", "A", "B", "C", "-"]).map(k => [k, t.rows.filter(x => x.id && x.rank === k).length]).filter(([, n]) => n).map(([k, n]) => `${n} ${k === "-" ? (r.mode === 5 ? "not listed" : "unrated") : k}`).join(", ");
       const split = t => `Then ${pts(t.total)} points for everything else: ${r.mode === 5 ? `Game8 position ${pts(t.posPts || 0)} · ` : ""}own skills ${pts(t.skillPts || 0)} · links ${pts(t.linkPts || 0)} · captain ${pts(t.capPts || 0)}.`;
-      const capNote = t => { const c = t.rows.find(x => x.captain); return c ? `<p class="small"><b>Captain:</b> ${esc(cname(c.id))}. ${r.mode === 5 ? "Put them in the leftmost slot." : "Set them as captain."}</p>` : ""; };
+      const capNote = t => { const c = t.rows.find(x => x.captain); return c ? `<p class="small"><b>Captain:</b> ${esc(cname(c.id))}${c.type ? ` (${esc(c.type)} type)` : ""}. ${r.mode === 5 ? "Put them in the leftmost slot." : "Set them as captain."}</p>` : ""; };
       // Which of the game's team strategies suits a line-up, and why.
       const stratHtml = t => {
         const [a, b] = t.strategy || [];
