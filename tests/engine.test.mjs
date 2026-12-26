@@ -535,3 +535,10 @@ test("10v10 has its own five strategies, picked by stats, skills and positions",
   // 5v5 keeps its three.
   assert.equal(E.team(E.compact(teamFixture()), { mode: 5 }).strategy.length, 3);
 });
+
+test("every card on the 5v5 tier list has a position from Game8's chart", () => {
+  const missing = Object.keys(E.TIER_5V5).filter(id => !["FW", "MF", "DF"].includes(E.G8_5V5[id]));
+  assert.deepEqual(missing, []);
+  // Matched by the tier list's art and names on 2026-12-26 (they were left out before).
+  assert.deepEqual([10034003, 10036003, 10001011, 10017005, 10026008].map(id => E.G8_5V5[id]), ["MF", "MF", "MF", "DF", "FW"]);
+});
