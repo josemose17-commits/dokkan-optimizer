@@ -11,14 +11,18 @@ An unofficial, phone-first team builder for Blue Lock Project: World Champion: t
 
 ## How it scores
 
-**Ratings come first, always.** The line-up with the highest total rating wins.
+**5v5 plays every card in its listed position:** FW, MF or DF as on Game8's chart of recommended characters for each position in 5v5 (read from a screenshot on 2026-12-19 and all 47 of its 4- and 5-star pictures paired one to one with the game's card IDs by character, type and art). A card is only moved if the cards or locks leave no other way. The owner plays card 10007008 at FW, where the chart says DF. Cards the chart doesn't cover can play any rated position until you set them in My cards.
+
+**5v5 then mixes the types:** the team with the most different types wins (one each of Speed, Technical, Physical, Kick Power and Intelligence when your cards can do it), and the page shows what that costs in rating. Untick "One of each type" to turn it off. 10v10 doesn't use it.
+
+**Then ratings:** the line-up with the highest total rating wins.
 
 - **5v5:** each card's tier on a 5v5 tier list the owner supplied (a screenshot from 2026-12-25 whose source isn't named, matched to the game's card IDs by title, type and art): SSS 4, SS 3, S+ 2, S 1, not listed 0. The advisors on that list are left out, as they don't play. A tier counts in the roles the card is rated for, or the one Game8 or you put it in. Any card's tier can be changed in My cards.
 - **10v10:** each card's rating at that exact position: S 7, A 6, B 5, C 3, none 0 (in proportion to bluelockdb's multipliers S ×1.2, A ×1.1, B ×1, C ×0.8, none ×0.5).
 
 **Everything else decides between line-ups with the same team rating**, in points:
 
-- **Game8's 5v5 position** (5v5 only): 10 where Game8's chart of recommended characters for each position in 5v5 lists the card (read from a screenshot on 2026-12-19 and matched to the game's card IDs by art, type and rarity, each match checked against the card's rated positions), 4 in another rated position (an estimate). Cards the chart doesn't cover count 10 in every rated position until you set them in My cards.
+- **5v5 position points** (5v5 only): 10 in the listed position, or in any rated position for a card the chart doesn't cover yet; 4 for a card the chart leaves out (an estimate).
 - **Skills:** each own and active link skill adds strength × trigger chance, sorted by its description into Shooting, Attacking, Passing, Defending, Second ball or General (the areas of bluelockdb's match-mechanics guide; the group matches one of bluelockdb's own effect tags for 209 of 212 link skills) and weighted by how much that kind counts at the position (the game's Help: forwards attack more, defenders defend more, midfielders both), against the most any of your cards' own skills score (up to 5 points each).
 - **Captain:** a Physical, Technical or Speed type (the owner's rule): of those, the player who isn't a DF with the strongest Shooting and Attacking skills (up to 3 points).
 
