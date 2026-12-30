@@ -13,7 +13,7 @@ An unofficial, phone-first team builder for Blue Lock Project: World Champion: t
 
 **5v5 plays every card in its listed position:** FW, MF or DF as on Game8's chart of recommended characters for each position in 5v5 (read from a screenshot on 2026-12-19 and all 47 of its 4- and 5-star pictures paired one to one with the game's card IDs by character, type and art). A card is only moved if the cards or locks leave no other way. The owner plays card 10007008 at FW, where the chart says DF. Cards the chart doesn't cover can play any rated position until you set them in My cards.
 
-**5v5 then mixes the types:** the team with the most different types wins (one each of Speed, Technical, Physical, Kick Power and Intelligence when your cards can do it), and the page shows what that costs in rating. Untick "One of each type" to turn it off. 10v10 doesn't use it.
+**5v5 then needs one of each type:** every team has one Speed, Technical, Physical, Kick Power and Intelligence player, even if others are rated higher. If the cards or locks can't do it, the page shows the closest team and says which type is missing. 10v10 doesn't use this.
 
 **Then ratings:** the line-up with the highest total rating wins.
 
