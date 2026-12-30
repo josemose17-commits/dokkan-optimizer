@@ -95,8 +95,14 @@ footer{color:var(--muted);font-size:.9rem;padding:4px 2px}
     <label for="file" id="filelabel">bluelockdb cards file (.json)</label>
     <input id="file" type="file" accept=".json,application/json" multiple>
     <p class="muted small" style="margin-top:6px">A file with only a few cards (such as newly released ones) adds them to what's already saved. A file from Export what I own puts back what you own and your levels.</p>
-    <p class="muted small" style="margin-top:8px">The file is read on this device and saved in this browser only. Nothing is uploaded.</p>
+    <p class="muted small" style="margin-top:8px">The file is read on this device and saved in this browser, and in the copies of this page you save yourself. Nothing is uploaded.</p>
     <div id="ownedtools" hidden>
+      <button id="savepage" type="button">Save this page with my cards (.html)</button>
+      <p class="muted small" id="savepagenote" role="status" style="margin-top:6px">Saves one file with this page, your cards and all your settings in it. It works without the internet or this site, on any device. Your changes are saved in the browser, so save a new copy after changing things to keep them for good.</p>
+      <div id="copytools" hidden>
+        <button id="usecopy" type="button">Go back to the cards saved in this file</button>
+        <p class="muted small" id="copynote" style="margin-top:6px"></p>
+      </div>
       <button id="exportowned" type="button">Export what I own (.json)</button>
       <p class="muted small" style="margin-top:6px">Saves a file with the cards you own and their levels, including your changes in My cards. Load it here later (after your cards file, on any device) to get the same cards and levels back.</p>
     </div>
@@ -259,7 +265,8 @@ const ENGINE = (() => {
     const rev = Object.keys(old.chars || {}).every(id => nw.chars[id]) ? nw.rev : Math.min(old.rev || 0, nw.rev || 0);
     return {
       ...old, v: 3, rev, scraped: [old.scraped || "", nw.scraped || ""].sort().pop(), chars, sups, curves,
-      ms: { ...(old.ms || {}), ...(nw.ms || {}) }, teams: hasTeams ? nw.teams : old.teams || nw.teams,
+      // Estimated link skills (ids starting "est-") give way once a file has the card itself.
+      ms: { ...Object.fromEntries(Object.entries(old.ms || {}).filter(([id, m]) => !(id.startsWith("est-") && m.tg.some(t => nw.chars[t])))), ...(nw.ms || {}) }, teams: hasTeams ? nw.teams : old.teams || nw.teams,
       owned: { ...old.owned, chars: ownedOf("chars", chars), sups: ownedOf("sups", sups), unknownChars: nw.owned.unknownChars },
       levels,
     };
@@ -1081,20 +1088,30 @@ const ENGINE = (() => {
 <script>
 {
   const E = ENGINE;
-  const KEY_DATA = "blueLockBuilder.v1.data";
-  const KEY_PREFS = "blueLockBuilder.v1.prefs";
+  // The page as it was delivered, before this script changes anything, for "Save this page with my cards".
+  const PAGE = "<!doctype html>\n" + document.documentElement.outerHTML;
   const $ = id => document.getElementById(id);
+  // A copy saved with "Save this page with my cards" carries the cards and settings in a #savedcopy block. Each copy keeps
+  // its changes under its own name, because a browser can share saved data between every file opened from disk.
+  const valid = d => !!d && [1, 2, 3].includes(d.v) && !!(d.chars || d.adv);
+  const copyText = $("savedcopy") ? $("savedcopy").textContent : "";
+  const fromCopy = () => { try { const c = JSON.parse(copyText); return valid(c.data) ? c : null; } catch { return null; } };
+  const copy = fromCopy();
+  const KEY = copy ? `blueLockBuilder.copy.${copy.made}.` : "blueLockBuilder.v1.";
+  const KEY_DATA = KEY + "data";
+  const KEY_PREFS = KEY + "prefs";
   // When the site last changed (from the server), so an old copy left in the browser is easy to spot.
   { const u = new Date(document.lastModified); if (!isNaN(u)) document.getElementById("updated").textContent = "Page updated " + u.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); }
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 
+  // What's saved in this browser comes first, then the cards inside the file (a new device, or cleared browser data).
   let data = load(KEY_DATA);
-  if (!data || ![1, 2, 3].includes(data.v) || !(data.chars || data.adv)) data = null;
+  if (!valid(data)) data = copy ? copy.data : null;
   const ready = () => !!(data && data.chars);
   // Settings from before the training squad was removed stay saved; the page just doesn't use them.
-  const prefs = Object.assign({ tab: "team", mode: 5, formation: "best", form5: "best", kLink: E.LINK_K, kSkill: E.SKILL_K, kTier: E.POS_K, pick5: {}, tier5: {}, groupW: {}, gwPick: "FW", lock: { 5: [], 10: [] }, out: { 5: [], 10: [] }, teams5: 1, sameChar: false, kCap: E.CAP_K, captain: { 5: "", 10: "" }, onlyMine: false }, load(KEY_PREFS) || {});
+  const prefs = Object.assign({ tab: "team", mode: 5, formation: "best", form5: "best", kLink: E.LINK_K, kSkill: E.SKILL_K, kTier: E.POS_K, pick5: {}, tier5: {}, groupW: {}, gwPick: "FW", lock: { 5: [], 10: [] }, out: { 5: [], 10: [] }, teams5: 1, sameChar: false, kCap: E.CAP_K, captain: { 5: "", 10: "" }, onlyMine: false }, load(KEY_PREFS) || (copy && copy.prefs) || {});
   // The skill weights' defaults were lowered (0.1/0.2, then 0.05/0.1): move values still at an old default, keep your own.
   if ((prefs.kv || 0) < 3) { if ([0.1, 0.05].includes(prefs.kSkill)) prefs.kSkill = 0.025; if ([0.2, 0.1].includes(prefs.kLink)) prefs.kLink = 0.05; prefs.kv = 3; }
   // Skills now count by what they do instead of next to card stats, on a new scale (1 instead of 0.025 and 0.05).
@@ -1114,7 +1131,7 @@ const ENGINE = (() => {
   function reloadNote() {
     // Match skills saved before they were sorted by what they do.
     if (!ready() || !data.ms || (data.rev || 0) >= E.REV) return "";
-    return `<b>Load your bluelockdb cards file once more (Your cards, at the top).</b> Until then every skill counts as General, because what each skill does wasn't saved, so the teams may not be your best. Your saved cards, levels and changes stay.`;
+    return `<b>Load your bluelockdb cards file once more (under Your cards).</b> Until then every skill counts as General, because what each skill does wasn't saved, so the teams may not be your best. Your saved cards, levels and changes stay.`;
   }
   function showStatus() {
     const note = reloadNote();
@@ -1380,8 +1397,42 @@ const ENGINE = (() => {
     clearTimeout(armed); armed = null; b.textContent = "Remove my cards from this browser";
     try { localStorage.removeItem(KEY_DATA); } catch { /* storage off */ }
     data = null; drawAll();
+    if (copy) $("status").textContent += " The cards saved in this file come back the next time you open it.";
   });
 
+  // One file with everything in it: the page, the cards and the settings, and no web fonts, so nothing loads from outside.
+  function pageWithCards() {
+    const doc = new DOMParser().parseFromString(PAGE, "text/html");
+    for (const el of doc.querySelectorAll("link, #savedcopy")) el.remove();
+    const el = doc.createElement("script");
+    el.type = "application/json"; el.id = "savedcopy";
+    // "<" is escaped so no card text can end the block early.
+    el.textContent = JSON.stringify({ made: new Date().toISOString(), note: (copy && copy.note) || "", data, prefs }).replace(/</g, "\\u003c");
+    const engine = doc.getElementById("engine");
+    engine.parentNode.insertBefore(el, engine);
+    return "<!doctype html>\n" + doc.documentElement.outerHTML;
+  }
+  $("savepage").addEventListener("click", () => {
+    const now = new Date(), a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([pageWithCards()], { type: "text/html" }));
+    a.download = `blue-lock-builder-${now.toISOString().slice(0, 10)}.html`;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    $("savepagenote").textContent = `Saved ${a.download} to your downloads. Open that file any time; it has your cards and settings in it.`;
+  });
+  if (copy) {
+    $("copytools").hidden = false;
+    // The cards are already in, so the teams come first and the file buttons go last.
+    { const sec = $("h-data").closest("section"); sec.parentNode.append(sec); }
+    $("copynote").textContent = `This file was saved ${String(copy.made || "").slice(0, 10)} with ${valid(copy.data) && copy.data.owned ? copy.data.owned.chars.length : 0} of your characters.${copy.note ? " " + copy.note : ""}`;
+  }
+  $("usecopy").addEventListener("click", () => {
+    const b = $("usecopy"), c = fromCopy();
+    if (!c) return;
+    if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Tap again: this undoes the changes you made in this file"; return; }
+    store(KEY_DATA, c.data); store(KEY_PREFS, c.prefs || {});
+    location.reload();
+  });
   $("exportowned").addEventListener("click", () => {
     const now = new Date();
     const blob = new Blob([JSON.stringify(E.ownedExport(data, now.toISOString()), null, 1)], { type: "application/json" });

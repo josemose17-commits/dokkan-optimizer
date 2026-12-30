@@ -361,6 +361,15 @@ const advisorFixture = () => ({
   owned: { "blpwcdb-owned-advisors": [21, 22, 23], "blpwcdb-card-levels": { 21: [100, 0], 22: [150, 0], 23: [150, 0] } },
 });
 
+test("estimated link skills give way once a file has the card itself", () => {
+  const d = E.compact(fixture()), id = Object.keys(d.chars)[0];
+  const est = t => ({ u: 1, rc: 2, req: [t], tgt: t, tg: [t], ev: 0.5, sk: ["Est"], sks: [] });
+  d.ms = { ...d.ms, "est-1": est(id), "est-2": est("99999999") };
+  const m = E.merge(d, fixture());
+  assert.ok(!m.ms["est-1"], "the file's own skills replace the estimate");
+  assert.ok(m.ms["est-2"], "an estimate for a card the file lacks stays");
+});
+
 test("advisors load in either order and keep the cards", () => {
   const a = E.merge(E.merge(null, fixture()), advisorFixture());
   const b = E.merge(E.merge(null, advisorFixture()), fixture());
