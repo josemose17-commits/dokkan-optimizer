@@ -475,8 +475,8 @@ test("after ratings, Game8's 5v5 position counts, and you can change it", () => 
   const c = { ap: { OMF: "S", CF: "A" } };
   // A card the chart doesn't cover counts every rated position in full.
   assert.deepEqual([...E.pos5(c, "77", {})], [1, 1, 0]);
-  // Your own pick: that position counts in full, another rated one less, an unrated one nothing.
-  assert.deepEqual([...E.pos5(c, "77", { 77: "FW" })], [1, E.POS5_OTHER, 0]);
+  // Your own pick is the only position; a card that isn't on the chart counts every rated one, for less.
+  assert.deepEqual([...E.pos5(c, "77", { 77: "FW" })], [1, 0, 0]);
   assert.deepEqual([...E.pos5(c, "77", { 77: "-" })], [E.POS5_OTHER, E.POS5_OTHER, 0]);
   assert.equal(E.pick5("77", { 77: "bad" }), "", "a bad value means the chart's");
   const [id] = Object.entries(E.G8_5V5).find(([, v]) => v === "FW");
@@ -561,4 +561,75 @@ test("every card on the 5v5 tier list has a position from Game8's chart", () => 
   assert.deepEqual(missing, []);
   // Matched by the tier list's art and names on 2026-12-26 (they were left out before).
   assert.deepEqual([10034003, 10036003, 10001011, 10017005, 10026008].map(id => E.G8_5V5[id]), ["MF", "MF", "MF", "DF", "FW"]);
+});
+
+test("one of each type: 5v5 mixes the types before ratings, only when asked and never in 10v10", () => {
+  const f = teamFixture();
+  // Eight cards rated everywhere in 5v5, the best tiers all one type; the other types only have lower tiers.
+  const types = ["Technical", "Technical", "Technical", "Technical", "Speed", "Physical", "Kick Power", "Intelligence"];
+  for (let i = 1; i <= 8; i++) { const c = f.characters[i]; c.elementName = types[i - 1]; c.positionAptitude = ["CF", "OMF", "CB"].map(position => ({ position, rank: "A" })); }
+  const tier = { 1: "SSS", 2: "SSS", 3: "SSS", 4: "SSS", 5: "S", 6: "S", 7: "S", 8: "S" };
+  const d = E.compact(f), opts = { mode: 5, tier5: tier };
+  const free = E.team(d, opts), mixed = E.team(d, { ...opts, types: true });
+  assert.equal(free.rating, 17);
+  assert.equal(free.types, 2);
+  assert.equal(mixed.types, 5);
+  assert.equal(new Set(mixed.rows.map(x => x.type)).size, 5);
+  assert.equal(mixed.rating, 8);
+  assert.equal(mixed.freeRating, 17, "what it would be rated without the rule");
+  assert.equal(free.freeRating, undefined);
+  // Locks still win: with two of one type locked, four types is the most.
+  const locked = E.team(d, { ...opts, types: true, lock: ["1", "2"] });
+  assert.ok(locked.ids.includes("1") && locked.ids.includes("2"));
+  assert.equal(locked.types, 4);
+  // 10v10 ignores it.
+  const ten = x => [...E.team(d, { mode: 10, types: x }).ids];
+  assert.deepEqual(ten(true), ten(false));
+});
+
+test("two 5v5 teams both get one of each type when the cards allow it", () => {
+  const f = { source: "test", scraped: "2026-12-12T00:00:00Z", characters: {}, supportCards: {}, owned: { "blpwcdb-owned-cards": [] } };
+  const types = ["Speed", "Technical", "Physical", "Kick Power", "Intelligence"], tier = {};
+  for (let i = 0; i < 14; i++) {
+    const id = 60 + i;
+    f.characters[id] = { card: { id, name: `Player ${id}`, cardTitle: "[test]", stats: { stamina: 4e8, speed: 4e8, physical: 4e8, technical: 4e8, kickPower: 4e8, intelligence: 4e8 } }, characterName: `Player ${id}`, elementName: i < 10 ? types[i % 5] : "Technical", maxLevel: 150, positionAptitude: ["CF", "OMF", "CB"].map(position => ({ position, rank: "A" })), matchSkills: [], signatureSkills: [sk(RUN, 0.5)] };
+    tier[id] = i < 10 ? "S" : "SSS";
+    f.owned["blpwcdb-owned-cards"].push(id);
+  }
+  const r = E.team(E.compact(f), { mode: 5, teams: 2, types: true, tier5: tier });
+  for (const t of [r, r.second]) assert.equal(new Set(t.rows.map(x => x.type)).size, 5);
+  assert.equal(r.ids.some(id => r.second.ids.includes(id)), false);
+  // Both Technical spots go to the best Technical cards.
+  assert.equal(r.combinedRating, 16);
+  assert.equal(r.freeRating, 22);
+});
+
+test("the Japan National Team Kunigami plays FW only (the owner's choice), unless My cards says otherwise", () => {
+  const c = { ap: { CF: "S", CB: "A" } };
+  assert.equal(E.pick5(10007008), "FW");
+  assert.deepEqual([...E.pos5(c, 10007008)], [1, 0, 0]);
+  assert.deepEqual([...E.pos5(c, 10007008, { 10007008: "DF" })], [0, 0, 1]);
+  assert.equal(E.G8_5V5[10007008], "DF", "the chart itself is kept as read");
+});
+
+test("5v5 plays every card in its listed position, whatever the types and ratings say", () => {
+  // The chart's 47 pictures with 4 or 5 stars: 13 FW, 18 MF, 16 DF.
+  assert.deepEqual(["FW", "MF", "DF"].map(r => Object.values(E.G8_5V5).filter(v => v === r).length), [13, 18, 16]);
+  assert.equal(E.typeOf({ el: "Stamina" }, "10027001"), "Technical", "the export has this card's type wrong");
+  // The Santa Kurona is an MF, though rated at right back too.
+  assert.deepEqual([...E.pos5({ ap: { RMF: "S", RSB: "A" } }, 10041002)], [0, 1, 0]);
+  for (const [id, at] of Object.entries(E.G8_5V5)) if (at !== "-") assert.deepEqual([...E.pos5({ ap: { CF: "S", OMF: "S", CB: "S" } }, id)], [...E.ROLES].map(r => +(r === (E.OWNER_5V5[id] || at))));
+  // Everyone is rated everywhere; the DFs are the worst cards and share a type, and still nobody else plays there.
+  const f = teamFixture(), pick5 = { 1: "FW", 2: "FW", 3: "MF", 4: "MF", 5: "MF", 6: "DF", 7: "DF", 8: "FW" }, tier5 = { 6: "-", 7: "-" };
+  for (let i = 1; i <= 8; i++) { const c = f.characters[i]; c.positionAptitude = ["CF", "OMF", "CB"].map(position => ({ position, rank: "S" })); if (i < 6 || i === 8) tier5[i] = "SSS"; }
+  f.characters[6].elementName = f.characters[7].elementName = f.characters[1].elementName;
+  const d = E.compact(f);
+  for (const types of [true, false]) {
+    const r = E.team(d, { mode: 5, types, pick5, tier5 });
+    for (const x of r.rows) { assert.equal(x.role, pick5[x.id]); assert.equal(x.off, false); }
+  }
+  // No DF at all: a full team is still made, and it's marked.
+  const none = E.team(d, { mode: 5, pick5: { ...pick5, 6: "MF", 7: "MF" }, tier5 });
+  assert.equal(none.ids.length, 5);
+  assert.equal(none.rows.filter(x => x.off).length, 1);
 });
