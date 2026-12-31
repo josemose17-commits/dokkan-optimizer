@@ -361,6 +361,15 @@ const advisorFixture = () => ({
   owned: { "blpwcdb-owned-advisors": [21, 22, 23], "blpwcdb-card-levels": { 21: [100, 0], 22: [150, 0], 23: [150, 0] } },
 });
 
+test("estimated link skills give way once a file has the card itself", () => {
+  const d = E.compact(fixture()), id = Object.keys(d.chars)[0];
+  const est = t => ({ u: 1, rc: 2, req: [t], tgt: t, tg: [t], ev: 0.5, sk: ["Est"], sks: [] });
+  d.ms = { ...d.ms, "est-1": est(id), "est-2": est("99999999") };
+  const m = E.merge(d, fixture());
+  assert.ok(!m.ms["est-1"], "the file's own skills replace the estimate");
+  assert.ok(m.ms["est-2"], "an estimate for a card the file lacks stays");
+});
+
 test("advisors load in either order and keep the cards", () => {
   const a = E.merge(E.merge(null, fixture()), advisorFixture());
   const b = E.merge(E.merge(null, advisorFixture()), fixture());
@@ -576,12 +585,15 @@ test("one of each type: 5v5 mixes the types before ratings, only when asked and 
   assert.equal(mixed.types, 5);
   assert.equal(new Set(mixed.rows.map(x => x.type)).size, 5);
   assert.equal(mixed.rating, 8);
-  assert.equal(mixed.freeRating, 17, "what it would be rated without the rule");
-  assert.equal(free.freeRating, undefined);
   // Locks still win: with two of one type locked, four types is the most.
   const locked = E.team(d, { ...opts, types: true, lock: ["1", "2"] });
   assert.ok(locked.ids.includes("1") && locked.ids.includes("2"));
   assert.equal(locked.types, 4);
+  // Stamina isn't one of the five, so it can't stand in for one.
+  const fs = structuredClone(f); fs.characters[5].elementName = "Stamina";
+  const st = E.team(E.compact(fs), { ...opts, types: true });
+  assert.equal(st.types, 4);
+  assert.equal(st.ids.includes("5"), false);
   // 10v10 ignores it.
   const ten = x => [...E.team(d, { mode: 10, types: x }).ids];
   assert.deepEqual(ten(true), ten(false));
@@ -601,7 +613,6 @@ test("two 5v5 teams both get one of each type when the cards allow it", () => {
   assert.equal(r.ids.some(id => r.second.ids.includes(id)), false);
   // Both Technical spots go to the best Technical cards.
   assert.equal(r.combinedRating, 16);
-  assert.equal(r.freeRating, 22);
 });
 
 test("the Japan National Team Kunigami plays FW only (the owner's choice), unless My cards says otherwise", () => {

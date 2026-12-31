@@ -8,12 +8,13 @@ An unofficial, phone-first team builder for Blue Lock Project: World Champion: t
 2. **Teams:** pick 5v5 or 10v10. For 5v5 you can ask for 1 or 2 teams (2 teams share no card, and no character unless you allow it). 5v5 picks its own shape from your cards (at least one FW, one MF and one DF, as the game requires), or you choose one; 10v10 picks a formation, or you choose one. Each player shows their rating there, what adds their points and a backup. Lock a card to keep it in, leave one out, or pick the captain yourself. Your saved bluelockdb teams are compared too.
 3. **My cards:** tick the characters you own, and set any card's 5v5 tier or position. Changes save in this browser, so the file is only needed once, or for cards added to the game later. If you load a newer file, your changes here are kept, and a file with only a few cards (say, new releases) is added to what's saved. Levels are for your own record; they don't change the teams.
 4. **Export what I own** (under Your cards) saves a `.json` file with what you own and your levels, in the same shape as a bluelockdb export's `owned` part plus a readable list. Loading it later (after the cards file, on any device) puts them back. Support cards and advisors you had saved are kept and exported, though the teams don't use them.
+5. **Save this page with my cards** (under Your cards) saves one `.html` with the page, your cards and your settings in it. It opens without this site or the internet, and each copy keeps its own changes in the browser; save a new copy to keep them for good. The copy holds your card data, so never commit one here.
 
 ## How it scores
 
 **5v5 plays every card in its listed position:** FW, MF or DF as on Game8's chart of recommended characters for each position in 5v5 (read from a screenshot on 2026-12-19 and all 47 of its 4- and 5-star pictures paired one to one with the game's card IDs by character, type and art). A card is only moved if the cards or locks leave no other way. The owner plays card 10007008 at FW, where the chart says DF. Cards the chart doesn't cover can play any rated position until you set them in My cards.
 
-**5v5 then mixes the types:** the team with the most different types wins (one each of Speed, Technical, Physical, Kick Power and Intelligence when your cards can do it), and the page shows what that costs in rating. Untick "One of each type" to turn it off. 10v10 doesn't use it.
+**5v5 then needs one of each type:** every team has one Speed, Technical, Physical, Kick Power and Intelligence player, even if others are rated higher. If the cards or locks can't do it, the page shows the closest team and says which type is missing. 10v10 doesn't use this.
 
 **Then ratings:** the line-up with the highest total rating wins.
 
